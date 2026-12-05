@@ -1,0 +1,3274 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366F1'/%3E%3Cstop offset='100%25' stop-color='%2322D3EE'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='800' font-size='18'%3ES%3C/text%3E%3C/svg%3E" />
+  <title>Syncit — Automatic Song Captioning & Word-by-Word Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME SYSTEM
+       ========================================================================== */
+    :root {
+      --bg-base: #080B12;
+      --bg-panel: #101521;
+      --bg-elevated: #161D2E;
+      --bg-input: #0C101A;
+      --bg-hover: rgba(255, 255, 255, 0.055);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --accent: #6366F1;
+      --accent-hover: #4F46E5;
+      --accent-2: #22D3EE;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --accent-border: rgba(99, 102, 241, 0.44);
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --warning: #F59E0B;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 13px;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.55);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --header-h: 58px;
+      --sidebar-w: 356px;
+    }
+
+    [data-theme="light"] {
+      --bg-base: #F1F5F9;
+      --bg-panel: #FFFFFF;
+      --bg-elevated: #F8FAFC;
+      --bg-input: #F8FAFC;
+      --bg-hover: rgba(15, 23, 42, 0.045);
+      --border-subtle: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #4F46E5;
+      --accent-hover: #4338CA;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --accent-border: rgba(79, 70, 229, 0.35);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.07);
+      --shadow-md: 0 12px 28px rgba(15, 23, 42, 0.13);
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    /* ==========================================================================
+       3. TOP HEADER
+       ========================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      min-height: var(--header-h);
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #6366F1 0%, #22D3EE 100%);
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 15px;
+      box-shadow: 0 2px 14px rgba(99, 102, 241, 0.45);
+    }
+    .brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.025em; display: flex; align-items: center; gap: 7px; }
+    .brand-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      border: 1px solid var(--accent-border);
+    }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* ==========================================================================
+       4. UI PRIMITIVES
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn:active:not(:disabled) { transform: translateY(0.5px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; font-weight: 600; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-gradient {
+      background: linear-gradient(135deg, #6366F1 0%, #0EA5E9 100%);
+      border: none;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.32);
+    }
+    .btn-gradient:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+    .btn-ghost:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
+    .btn-danger-ghost { background: transparent; border-color: transparent; color: var(--text-muted); }
+    .btn-danger-ghost:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+    .btn-warning { background: var(--warning-soft); border-color: rgba(245, 158, 11, 0.42); color: var(--warning); }
+    .btn-success { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.4); color: var(--success); }
+    .btn-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .btn-sm { padding: 5px 8px; font-size: 11px; }
+    .btn-xs { padding: 3px 6px; font-size: 10.5px; }
+    .btn-icon { width: 30px; height: 30px; padding: 0; }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 9px;
+      color: var(--text-primary);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .input-sm { padding: 5px 7px; font-size: 11.5px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-neutral { background: var(--bg-hover); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+    }
+
+    /* ==========================================================================
+       5. 3-STEP GUIDED SIDEBAR & WORKSPACE LAYOUT
+       ========================================================================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: calc(100vh - var(--header-h));
+    }
+
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-subtle);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+      max-height: calc(100vh - var(--header-h));
+      position: sticky;
+      top: var(--header-h);
+    }
+
+    /* Beginner-Friendly 3-Step Journey Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+    .step-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 7px 6px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .step-tab:hover { color: var(--text-primary); }
+    .step-tab.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+    .step-num {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .step-pane { display: none; flex-direction: column; gap: 11px; }
+    .step-pane.active { display: flex; }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); margin: 0; }
+    .field-label { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; font-weight: 500; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .row { display: flex; align-items: center; gap: 6px; }
+    .helper { font-size: 11px; color: var(--text-muted); margin: 0; }
+
+    /* Progressive Disclosure Details */
+    details.pro-drawer {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+    }
+    details.pro-drawer summary {
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.pro-drawer summary::-webkit-details-marker { display: none; }
+    details.pro-drawer[open] summary { margin-bottom: 10px; color: var(--text-primary); }
+    .pro-body { display: flex; flex-direction: column; gap: 9px; }
+
+    /* Audio Upload Dropzone */
+    .upload-zone {
+      border: 1.5px dashed var(--accent-border);
+      background: var(--bg-input);
+      border-radius: var(--radius-md);
+      padding: 13px 11px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent-2);
+      background: var(--accent-soft);
+    }
+    .upload-title { font-weight: 600; font-size: 12.5px; color: var(--text-primary); }
+    .upload-sub { font-size: 11px; color: var(--text-muted); }
+
+    .status-banner {
+      display: none;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+    .status-banner.visible { display: block; }
+    .status-banner.success { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.35); color: var(--success); }
+    .status-banner.warning { background: var(--warning-soft); border-color: rgba(245, 158, 11, 0.35); color: var(--warning); }
+    .status-banner.error { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.35); color: var(--danger); }
+
+    /* Presets & Saved Styles */
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .preset-btn {
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .preset-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--text-primary); }
+
+    .saved-preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 11px;
+    }
+
+    .color-input {
+      width: 100%;
+      height: 28px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      background: var(--bg-input);
+      cursor: pointer;
+      padding: 1px;
+    }
+
+    /* ==========================================================================
+       6. MAIN STUDIO (16:9 MONITOR + WAVEFORM + WORD-BY-WORD EDITOR)
+       ========================================================================== */
+    .main-area {
+      padding: 15px 18px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .monitor-shell {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .monitor-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 13px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .monitor-stage {
+      background: #05070D;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .monitor-16x9 {
+      position: relative;
+      width: 100%;
+      max-width: 590px;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      overflow: hidden;
+      background: linear-gradient(180deg, #0D1222 0%, #05070D 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 20px 24px 26px;
+      user-select: none;
+    }
+
+    .reactive-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 42%, var(--glow-color, rgba(99, 102, 241, 0.24)) 0%, transparent 68%);
+      opacity: var(--glow-intensity, 0.45);
+      transition: opacity 0.08s linear;
+    }
+
+    .monitor-16x9.checkerboard {
+      background-color: #1A1E29;
+      background-image:
+        linear-gradient(45deg, #2A3142 25%, transparent 25%),
+        linear-gradient(-45deg, #2A3142 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2A3142 75%),
+        linear-gradient(-45deg, transparent 75%, #2A3142 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    .monitor-16x9.checkerboard .reactive-glow { opacity: 0 !important; }
+
+    .safe-guides {
+      position: absolute;
+      inset: 8% 7%;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .monitor-16x9.show-guides .safe-guides { opacity: 1; }
+
+    .monitor-16x9.pos-middle { justify-content: center; }
+    .monitor-16x9.pos-top { justify-content: flex-start; }
+
+    .monitor-hud {
+      position: absolute;
+      top: 10px;
+      z-index: 3;
+      font-size: 10.5px;
+      background: rgba(0, 0, 0, 0.58);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #E2E8F0;
+    }
+    .monitor-hud.left { left: 10px; color: rgba(255, 255, 255, 0.72); }
+    .monitor-hud.right { right: 10px; }
+
+    .caption-stage {
+      position: relative;
+      z-index: 2;
+      max-width: 92%;
+      text-align: center;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0.26em;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      line-height: 1.3;
+      transition: opacity 0.08s ease;
+    }
+    .caption-stage.empty { opacity: 0; }
+
+    .stage-word {
+      display: inline-block;
+      transition: transform 0.08s ease, color 0.08s ease, background-color 0.08s ease, opacity 0.08s ease;
+      padding: 1px 4px;
+      border-radius: 5px;
+    }
+
+    /* Waveform & Word-Boundary Canvas */
+    .wave-wrap {
+      background: #070A12;
+      border-top: 1px solid var(--border-subtle);
+      padding: 7px 14px 9px;
+    }
+    .wave-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .wave-canvas {
+      width: 100%;
+      height: 86px;
+      display: block;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Tap-to-Sync Strip */
+    .tap-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--warning-soft);
+      border-top: 1px solid rgba(245, 158, 11, 0.35);
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .tap-strip.active { display: flex; }
+
+    /* Transport Bar */
+    .transport {
+      padding: 9px 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .scrubber { flex: 1; min-width: 140px; accent-color: var(--accent); cursor: pointer; }
+
+    /* ==========================================================================
+       7. WORD-BY-WORD CAPTION LINE EDITOR
+       ========================================================================== */
+    .editor-shell {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .line-list {
+      display: flex;
+      flex-direction: column;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+
+    .line-card {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background-color 0.12s ease;
+    }
+    .line-card:last-child { border-bottom: none; }
+    .line-card:hover { background: var(--bg-hover); }
+    .line-card.is-playing { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+    .line-card.is-tap-target { background: var(--warning-soft); box-shadow: inset 3px 0 0 var(--warning); }
+    .line-card.has-overlap { box-shadow: inset 3px 0 0 var(--danger); }
+
+    .line-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .line-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .line-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+    .line-num:hover { border-color: var(--accent); color: var(--accent); }
+    .time-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-input);
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .word-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .word-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      transition: all 0.12s ease;
+    }
+    .word-chip:hover { border-color: var(--accent-border); }
+    .word-chip.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+    .word-chip.active-word { border-color: var(--accent-2); background: rgba(34, 211, 238, 0.18); color: #FFFFFF; }
+    .word-chip-ms { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-muted); }
+
+    .word-inspector {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--accent-border);
+      flex-wrap: wrap;
+    }
+    .wi-label { font-size: 10px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+    .wi-input {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      padding: 4px 7px;
+      font-size: 11.5px;
+      color: var(--text-primary);
+      outline: none;
+    }
+    .wi-input:focus { border-color: var(--accent); }
+
+    /* Raw Code Drawer */
+    .raw-code {
+      margin: 0;
+      padding: 10px;
+      max-height: 190px;
+      overflow: auto;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      white-space: pre;
+    }
+
+    /* ==========================================================================
+       8. MODALS & TOASTS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .modal-title { font-size: 15px; font-weight: 700; margin: 0; }
+
+    .tour-step {
+      display: flex;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+    }
+    .tour-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFF;
+      font-weight: 700;
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .shortcut-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 11.5px; }
+    .shortcut-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      background: var(--bg-input);
+      border-radius: 5px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366F1, #22D3EE);
+      transition: width 0.1s linear;
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      animation: fadeUp 0.18s ease;
+    }
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.warning { border-left: 3px solid var(--warning); }
+    .toast.error { border-left: 3px solid var(--danger); }
+    .toast.info { border-left: 3px solid var(--accent); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+      .main-area { padding: 14px; }
+    }
+    @media (max-width: 600px) {
+      .shortcut-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       TOP HEADER
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">S</div>
+      <div>
+        <div class="brand-name">
+          Syncit
+          <span class="brand-pill">Auto Song Captioning</span>
+        </div>
+        <div class="brand-sub">Word-by-Word Detection, Alignment &amp; Transparent Overlay Studio</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-icon" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630;</button>
+      <button type="button" class="btn btn-icon" id="redoBtn" title="Redo (Ctrl+Y)" disabled>&#8631;</button>
+      <button type="button" class="btn btn-icon" id="tourBtn" title="Quick Tour & Keyboard Shortcuts (?)" aria-label="Quick Tour and Shortcuts">?</button>
+      <button type="button" class="btn btn-icon" id="themeBtn" title="Toggle Dark / Light Mode" aria-label="Toggle Theme">&#9788;</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="resetDemoBtn" title="Reset to Starter Demo">Reset</button>
+      <button type="button" class="btn" id="exportSrtBtn">Export .SRT</button>
+      <button type="button" class="btn" id="exportAssBtn">Export .ASS</button>
+      <button type="button" class="btn btn-gradient" id="openOverlayModalBtn">Transparent Overlay</button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       WORKSPACE SHELL (3-STEP GUIDED SIDEBAR + MAIN STUDIO)
+       ======================================================================== -->
+  <div class="workspace">
+    <aside class="sidebar">
+      <!-- 3-Step Beginner-Friendly Journey Tabs -->
+      <nav class="stepper" id="stepperNav" aria-label="3-Step Caption Workflow">
+        <button type="button" class="step-tab active" data-step="1"><span class="step-num">1</span> Source</button>
+        <button type="button" class="step-tab" data-step="2"><span class="step-num">2</span> Sync</button>
+        <button type="button" class="step-tab" data-step="3"><span class="step-num">3</span> Style</button>
+      </nav>
+
+      <!-- STEP 1: ADD AUDIO OR SONG LINK -->
+      <div class="step-pane active" data-pane="1">
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">1. Audio &amp; Song Link</h2>
+            <span id="audioSourceBadge" class="badge badge-neutral">Demo Track</span>
+          </div>
+
+          <div>
+            <label class="field-label" for="ytUrlInput">Paste YouTube / YT Music / Spotify URL</label>
+            <div class="row">
+              <input type="url" id="ytUrlInput" class="input input-sm" placeholder="https://music.youtube.com/watch?v=..." autocomplete="off" />
+              <button type="button" class="btn btn-primary btn-sm" id="resolveYtUrlBtn">Fetch</button>
+            </div>
+          </div>
+
+          <div class="upload-zone" id="uploadZone" role="button" tabindex="0">
+            <div class="upload-title" id="uploadTitle">Drop Song or Audio Clip Here</div>
+            <div class="upload-sub" id="uploadSub">MP3, WAV, OGG, M4A, or MP4 &bull; 100% Client-Side</div>
+            <input type="file" id="audioFileInput" accept="audio/*,video/*" style="display:none;" />
+          </div>
+
+          <div>
+            <label class="field-label" for="detectModeSelect">Detection Engine</label>
+            <select id="detectModeSelect" class="select input-sm">
+              <option value="onset">Audio Vocal-Onset Auto-Align (Offline)</option>
+              <option value="speech">Live Browser Speech-to-Text (Web Speech)</option>
+              <option value="lrclib">Auto-Match Synced Lyrics (LRCLIB)</option>
+            </select>
+          </div>
+
+          <div id="lyricsInputWrap">
+            <label class="field-label" for="rawLyricsInput">
+              <span>Lyrics / Transcript (for Auto-Align)</span>
+              <button type="button" class="btn btn-ghost btn-xs" id="fetchLrclibQuickBtn">Auto-Find</button>
+            </label>
+            <textarea id="rawLyricsInput" class="textarea" rows="4" placeholder="Paste song lyrics or [mm:ss.xx] LRC here, or leave blank to auto-segment vocal phrases..."></textarea>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="autoDetectBtn" style="width:100%;">
+            Auto-Detect &amp; Generate Captions
+          </button>
+          <div id="detectStatus" class="status-banner" role="status"></div>
+        </section>
+      </div>
+
+      <!-- STEP 2: AUTO-SYNC, LINE SPLITTER & PRO TOOLS -->
+      <div class="step-pane" data-pane="2">
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">2. Line Splitter &amp; Sync</h2>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="maxWordsInput">Words / Line</label>
+              <input type="number" id="maxWordsInput" class="input input-sm mono" min="1" max="16" value="5" />
+            </div>
+            <div>
+              <label class="field-label" for="offsetMsInput">Global Shift (ms)</label>
+              <input type="number" id="offsetMsInput" class="input input-sm mono" placeholder="+100 / -100" step="50" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <button type="button" class="btn btn-sm" id="splitLinesBtn">Split Into Lines</button>
+            <button type="button" class="btn btn-sm" id="applyOffsetBtn">Apply Shift</button>
+          </div>
+
+          <div class="grid-2">
+            <button type="button" class="btn btn-sm" id="redistributeWordsBtn">Auto-Smooth Word Timings</button>
+            <button type="button" class="btn btn-sm" id="tapSyncBtn" title="Press Spacebar live to stamp each line">Tap-to-Sync</button>
+          </div>
+        </section>
+
+        <!-- Progressive Disclosure: Advanced Pro Timing & Regex Tools -->
+        <details class="pro-drawer">
+          <summary>Advanced Pro Tools (FPS, Regex, Raw) <span>&#9662;</span></summary>
+          <div class="pro-body">
+            <div>
+              <label class="field-label" for="fpsSnapSelect">Frame-Rate Grid Snap</label>
+              <div class="row">
+                <select id="fpsSnapSelect" class="select input-sm mono">
+                  <option value="0">Off (Exact ms)</option>
+                  <option value="23.976">23.976 fps</option>
+                  <option value="24">24 fps</option>
+                  <option value="25">25 fps</option>
+                  <option value="30">30 fps</option>
+                  <option value="60">60 fps</option>
+                </select>
+                <button type="button" class="btn btn-sm" id="snapFpsBtn">Snap</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label">Find &amp; Replace (Regex Supported)</label>
+              <div class="grid-2" style="margin-bottom:5px;">
+                <input type="text" id="findTextInput" class="input input-sm" placeholder="Find..." />
+                <input type="text" id="replaceTextInput" class="input input-sm" placeholder="Replace..." />
+              </div>
+              <div class="row" style="justify-content:space-between;">
+                <label class="helper" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                  <input type="checkbox" id="findRegexToggle" style="accent-color:var(--accent);" /> Regex
+                </label>
+                <button type="button" class="btn btn-sm" id="runReplaceBtn">Replace All</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label">
+                <span>Raw Output Preview</span>
+                <select id="rawPreviewFmt" class="select input-sm mono" style="width:auto;padding:2px 6px;">
+                  <option value="srt">.SRT</option>
+                  <option value="vtt">.VTT</option>
+                  <option value="ass">.ASS</option>
+                </select>
+              </div>
+              <pre class="raw-code" id="rawCodeBox"></pre>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- STEP 3: DEEP CUSTOMIZATION & SAVED STYLE PRESETS -->
+      <div class="step-pane" data-pane="3">
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">3. Animation Presets</h2>
+            <label class="helper" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+              <input type="checkbox" id="checkerboardToggle" style="accent-color:var(--accent);" />
+              <span>Alpha Grid</span>
+            </label>
+          </div>
+
+          <div class="preset-grid" id="presetGrid">
+            <button type="button" class="preset-btn active" data-preset="karaoke">Karaoke Glow</button>
+            <button type="button" class="preset-btn" data-preset="pill">Pill Highlight</button>
+            <button type="button" class="preset-btn" data-preset="pop">Pop Scale</button>
+            <button type="button" class="preset-btn" data-preset="typewriter">Typewriter</button>
+            <button type="button" class="preset-btn" data-preset="clean" style="grid-column:span 2;">Broadcast Clean</button>
+          </div>
+
+          <!-- Save / Load Custom User Presets -->
+          <div>
+            <label class="field-label">Custom Style Presets</label>
+            <div class="row">
+              <input type="text" id="presetNameInput" class="input input-sm" placeholder="Preset name (e.g. Neon Reels)..." />
+              <button type="button" class="btn btn-sm" id="savePresetBtn">Save</button>
+            </div>
+            <div id="savedPresetsList" class="row" style="flex-wrap:wrap;margin-top:6px;"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">Typography &amp; Colors</h2>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="fontSelect">Font</label>
+              <select id="fontSelect" class="select input-sm">
+                <option value="Inter, sans-serif">Inter Bold</option>
+                <option value="Arial, sans-serif">Arial Black</option>
+                <option value="Georgia, serif">Georgia Serif</option>
+                <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+                <option value="Impact, sans-serif">Impact Display</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="caseSelect">Text Case</label>
+              <select id="caseSelect" class="select input-sm">
+                <option value="original">Original</option>
+                <option value="upper">UPPERCASE</option>
+                <option value="title">Title Case</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="sizeRange">Size <span id="sizeVal" class="mono">24px</span></label>
+              <input type="range" id="sizeRange" min="16" max="40" value="24" style="width:100%;accent-color:var(--accent);" />
+            </div>
+            <div>
+              <label class="field-label" for="weightSelect">Weight</label>
+              <select id="weightSelect" class="select input-sm">
+                <option value="500">Medium (500)</option>
+                <option value="700" selected>Bold (700)</option>
+                <option value="800">ExtraBold (800)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="trackingRange">Spacing <span id="trackingVal" class="mono">0px</span></label>
+              <input type="range" id="trackingRange" min="-1" max="4" step="0.5" value="0" style="width:100%;accent-color:var(--accent);" />
+            </div>
+            <div>
+              <label class="field-label" for="marginRange">Margin <span id="marginVal" class="mono">8%</span></label>
+              <input type="range" id="marginRange" min="4" max="22" value="8" style="width:100%;accent-color:var(--accent);" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label class="field-label" for="accentColorInput">Active</label>
+              <input type="color" id="accentColorInput" class="color-input" value="#22D3EE" />
+            </div>
+            <div>
+              <label class="field-label" for="baseColorInput">Base</label>
+              <input type="color" id="baseColorInput" class="color-input" value="#FFFFFF" />
+            </div>
+            <div>
+              <label class="field-label" for="outlineColorInput">Outline</label>
+              <input type="color" id="outlineColorInput" class="color-input" value="#000000" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="posSelect">Position</label>
+              <select id="posSelect" class="select input-sm">
+                <option value="bottom">Bottom Safe</option>
+                <option value="middle">Center Stage</option>
+                <option value="top">Top Safe</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="boxBgRange">Box Bg <span id="boxBgVal" class="mono">0%</span></label>
+              <input type="range" id="boxBgRange" min="0" max="85" value="0" style="width:100%;accent-color:var(--accent);" />
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- MAIN STUDIO WORKSPACE -->
+    <main class="main-area">
+      <!-- 16:9 Live Synced Preview Monitor & Waveform -->
+      <section class="monitor-shell">
+        <div class="monitor-bar">
+          <div class="row" style="flex-wrap:wrap;">
+            <strong style="font-size:12.5px;">Synchronized Caption Preview</strong>
+            <span id="trackNameBadge" class="badge badge-accent">Demo — Midnight Pulse</span>
+          </div>
+          <div class="row" style="flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-active" id="reactiveGlowBtn" title="Toggle Audio-Reactive Ambient Glow">Glow</button>
+            <button type="button" class="btn btn-sm" id="safeGuidesBtn" title="Toggle Broadcast Safe Title Guides">Guides</button>
+            <button type="button" class="btn btn-sm" id="loopLineBtn" title="Loop Active Line (L)">Loop Line</button>
+            <button type="button" class="btn btn-sm" id="exportPngFrameBtn">Snapshot PNG (Alpha)</button>
+          </div>
+        </div>
+
+        <div class="monitor-stage">
+          <div class="monitor-16x9" id="monitor16x9">
+            <div class="reactive-glow" id="reactiveGlow" aria-hidden="true"></div>
+            <div class="safe-guides" aria-hidden="true"></div>
+            <div class="monitor-hud left mono" id="monitorHudLeft">1920&times;1080 &bull; Word Sync</div>
+            <div class="monitor-hud right mono" id="monitorTimecode">00:00:00,600</div>
+            <div class="caption-stage empty" id="captionStage"></div>
+          </div>
+        </div>
+
+        <!-- Zoomable Waveform + Word Boundaries Canvas -->
+        <div class="wave-wrap">
+          <div class="wave-head">
+            <span>Audio Waveform &amp; Word Timing Track (click to seek, drag word dividers to re-time)</span>
+            <div class="row">
+              <span>Zoom</span>
+              <input type="range" id="waveZoomRange" min="1" max="10" step="0.5" value="1" style="width:82px;accent-color:var(--accent);" />
+              <span id="waveZoomVal" class="mono">1.0x</span>
+            </div>
+          </div>
+          <canvas id="waveCanvas" class="wave-canvas" height="86"></canvas>
+        </div>
+
+        <!-- Live Tap-to-Sync Interactive Strip -->
+        <div class="tap-strip" id="tapStrip">
+          <div>
+            <strong style="color:var(--warning);">TAP-TO-SYNC LIVE:</strong>
+            Press <span class="kbd">Space</span> when this line starts &rarr; <strong id="tapTargetPreview">—</strong>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-warning btn-xs" id="tapStampNowBtn">Stamp Line (Space)</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="tapExitBtn">Done</button>
+          </div>
+        </div>
+
+        <!-- Transport Bar -->
+        <div class="transport">
+          <button type="button" class="btn btn-primary btn-icon" id="playPauseBtn" title="Play / Pause (K or Space)">
+            <span id="playPauseGlyph">&#9654;</span>
+          </button>
+          <button type="button" class="btn btn-icon" id="stopBtn" title="Stop &amp; Rewind">&#9632;</button>
+          <input type="range" id="scrubber" class="scrubber" min="0" max="20000" value="600" step="10" aria-label="Playback scrubber" />
+          <span class="mono" id="clockReadout" style="font-size:11.5px;color:var(--text-secondary);min-width:118px;text-align:right;">00:00.6 / 00:18.0</span>
+          <select id="speedSelect" class="select input-sm mono" style="width:auto;">
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.25">1.25x</option>
+          </select>
+        </div>
+
+        <audio id="audioEl" preload="metadata" style="display:none;"></audio>
+      </section>
+
+      <!-- Word-by-Word Caption Line Editor -->
+      <section class="editor-shell">
+        <div class="editor-head">
+          <div class="row" style="flex-wrap:wrap;">
+            <strong style="font-size:13px;">Word-by-Word Caption Lines</strong>
+            <span class="badge badge-neutral mono" id="lineCountBadge">0 lines</span>
+            <span class="badge badge-neutral mono" id="wordCountBadge">0 words</span>
+            <span class="badge badge-danger" id="overlapBadge" style="display:none;">0 overlaps</span>
+            <button type="button" class="btn btn-success btn-xs" id="autoFixTimingBtn" style="display:none;">Auto-Fix Timing</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-sm" id="addLineBtn">+ Add Line</button>
+            <button type="button" class="btn btn-sm" id="copySrtBtn">Copy SRT</button>
+          </div>
+        </div>
+        <div class="line-list" id="lineList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Transparent Caption Overlay & Multi-Format Export Modal -->
+  <div class="modal-backdrop" id="overlayModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title">Export Studio &amp; Transparent Overlays</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeOverlayModalBtn">&times;</button>
+      </div>
+      <p class="helper" style="font-size:12px;color:var(--text-secondary);">
+        Export animated captions onto a true transparent alpha-channel <span class="mono">.WebM</span> video, transparent <span class="mono">.PNG</span> frame, or broadcast-ready <span class="mono">.SRT</span>, <span class="mono">.VTT</span>, and Karaoke <span class="mono">.ASS</span> files.
+      </p>
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="overlayResSelect">Overlay Resolution</label>
+          <select id="overlayResSelect" class="select input-sm">
+            <option value="1280x720">1280 &times; 720 (HD Fast)</option>
+            <option value="1920x1080" selected>1920 &times; 1080 (Full HD)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="overlaySrtTypeSelect">SRT Export Mode</label>
+          <select id="overlaySrtTypeSelect" class="select input-sm">
+            <option value="line">Line-by-Line .SRT</option>
+            <option value="word">Word-by-Word Kinetic .SRT</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="renderProgressWrap" style="display:none;flex-direction:column;gap:6px;">
+        <div class="field-label">
+          <span id="renderProgressLabel">Rendering transparent alpha frames...</span>
+          <span id="renderProgressPct" class="mono">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="renderProgressFill"></div></div>
+        <button type="button" class="btn btn-danger-ghost btn-xs" id="cancelRenderBtn" style="align-self:flex-end;">Cancel Render</button>
+      </div>
+
+      <div class="grid-2">
+        <button type="button" class="btn btn-gradient" id="renderWebmBtn">Render Transparent .WebM</button>
+        <button type="button" class="btn" id="modalExportPngBtn">Current Frame .PNG (Alpha)</button>
+        <button type="button" class="btn" id="modalExportSrtBtn">Download .SRT</button>
+        <button type="button" class="btn" id="modalExportAssBtn">Download Karaoke .ASS</button>
+      </div>
+      <button type="button" class="btn" id="modalExportVttBtn" style="width:100%;">Download WebVTT (.VTT)</button>
+    </div>
+  </div>
+
+  <!-- Quick Tour & Keyboard Shortcuts Modal (?) -->
+  <div class="modal-backdrop" id="tourModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title">Quick 3-Step Tour &amp; Shortcuts</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeTourModalBtn">&times;</button>
+      </div>
+      <div class="tour-step">
+        <div class="tour-num">1</div>
+        <div><strong>Add Song or Link:</strong> Paste a YouTube Music / Spotify URL in Step 1 or drop an MP3/WAV clip to decode the waveform and auto-align lyrics.</div>
+      </div>
+      <div class="tour-step">
+        <div class="tour-num">2</div>
+        <div><strong>Fine-Tune Word by Word:</strong> Click any word chip below to nudge its timing, drag word dividers right on the waveform, or use Tap-to-Sync.</div>
+      </div>
+      <div class="tour-step">
+        <div class="tour-num">3</div>
+        <div><strong>Style &amp; Export:</strong> Pick a kinetic preset in Step 3, toggle <strong>Alpha Grid</strong> to preview transparency, and export <span class="mono">.SRT</span>, <span class="mono">.ASS</span>, <span class="mono">.VTT</span>, or transparent <span class="mono">.WebM</span>.</div>
+      </div>
+      <div class="shortcut-grid">
+        <div class="shortcut-item"><span>Play / Pause</span><span class="kbd">Space / K</span></div>
+        <div class="shortcut-item"><span>Rewind 1.5s</span><span class="kbd">J</span></div>
+        <div class="shortcut-item"><span>Loop Active Line</span><span class="kbd">L</span></div>
+        <div class="shortcut-item"><span>Stamp Word In / Out</span><span class="kbd">I / O</span></div>
+        <div class="shortcut-item"><span>Undo / Redo</span><span class="kbd">Ctrl+Z / Y</span></div>
+        <div class="shortcut-item"><span>Open Quick Tour</span><span class="kbd">?</span></div>
+      </div>
+      <button type="button" class="btn btn-primary" id="gotItTourBtn" style="align-self:flex-end;">Start Creating</button>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:390px;">
+      <div class="modal-head">
+        <h3 class="modal-title">Reset Syncit Workspace?</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeResetModalBtn">&times;</button>
+      </div>
+      <p class="helper" style="font-size:12px;color:var(--text-secondary);">
+        This restores the default Midnight Pulse demo project and clears your current local caption edits. Saved style presets remain intact.
+      </p>
+      <div class="row" style="justify-content:flex-end;margin-top:4px;">
+        <button type="button" class="btn btn-sm" id="cancelResetBtn">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="confirmResetBtn" style="background:var(--danger);border-color:var(--danger);">Reset Workspace</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       SYNCIT STUDIO ENGINE (60fps O(1) Render + Deep Customization + Exports)
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         1. TIME & TEXT UTILITIES
+         ---------------------------------------------------------------------- */
+      const Time = {
+        pad(n, w = 2) { return String(Math.max(0, Math.floor(n))).padStart(w, '0'); },
+        snapFps(ms, fps) {
+          const r = parseFloat(fps);
+          if (!r || r <= 0) return Math.max(0, Math.round(ms));
+          const f = 1000 / r;
+          return Math.max(0, Math.round(Math.round(ms / f) * f));
+        },
+        msToSrt(ms) {
+          const c = Math.max(0, Math.round(ms));
+          return `${this.pad(c / 3600000)}:${this.pad((c % 3600000) / 60000)}:${this.pad((c % 60000) / 1000)},${this.pad(c % 1000, 3)}`;
+        },
+        msToVtt(ms) { return this.msToSrt(ms).replace(',', '.'); },
+        msToAss(ms) {
+          const c = Math.max(0, Math.round(ms));
+          return `${Math.floor(c / 3600000)}:${this.pad((c % 3600000) / 60000)}:${this.pad((c % 60000) / 1000)}.${this.pad((c % 1000) / 10)}`;
+        },
+        msToClock(ms) {
+          const c = Math.max(0, ms);
+          return `${this.pad(c / 60000)}:${this.pad((c % 60000) / 1000)}.${Math.floor((c % 1000) / 100)}`;
+        },
+        msToMmSs(ms) {
+          const s = Math.max(0, Math.floor(ms / 1000));
+          return `${this.pad(s / 60)}:${this.pad(s % 60)}`;
+        },
+        uid(prefix = 'id') {
+          return `${prefix}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`;
+        },
+        safeName(s) {
+          return (s || 'Syncit_Captions').replace(/[<>:"/\\|?*\x00-\x1F]/g, '').trim() || 'Syncit_Captions';
+        },
+        applyCase(str, mode) {
+          if (mode === 'upper') return (str || '').toUpperCase();
+          if (mode === 'title') {
+            return (str || '').replace(/\b([a-zA-Z\u00C0-\u024F])([a-zA-Z\u00C0-\u024F']*)/g, (_, a, b) => a.toUpperCase() + b.toLowerCase());
+          }
+          return str || '';
+        }
+      };
+
+      /* ----------------------------------------------------------------------
+         2. WORD-LEVEL ALIGNMENT & AUDIO VOCAL-ONSET ENGINE
+         ---------------------------------------------------------------------- */
+      const WordEngine = {
+        distributeWordsInRange(text, startMs, endMs) {
+          const tokens = (text || '').trim().split(/\s+/).filter(Boolean);
+          if (!tokens.length) return [];
+          const totalDur = Math.max(250, endMs - startMs);
+          const weights = tokens.map((w) => Math.max(2, w.replace(/[^a-zA-Z0-9]/g, '').length));
+          const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+          let cursor = startMs;
+          return tokens.map((word, i) => {
+            const dur = Math.round((weights[i] / sumW) * totalDur);
+            const s = cursor;
+            const e = i === tokens.length - 1 ? endMs : Math.max(s + 70, Math.min(endMs - 50, s + dur));
+            cursor = e;
+            return { id: Time.uid('w'), word, startMs: s, endMs: e };
+          });
+        },
+
+        makeLine(words) {
+          if (!words.length) return null;
+          return { id: Time.uid('ln'), startMs: words[0].startMs, endMs: words[words.length - 1].endMs, words };
+        },
+
+        syncLineBounds(line) {
+          if (!line.words.length) return;
+          line.words.sort((a, b) => a.startMs - b.startMs);
+          line.startMs = line.words[0].startMs;
+          line.endMs = line.words[line.words.length - 1].endMs;
+        },
+
+        detectVocalSegments(peaks, durationMs) {
+          if (!peaks || !peaks.length || !durationMs) return [];
+          const sorted = [...peaks].sort((a, b) => a - b);
+          const median = sorted[Math.floor(sorted.length * 0.45)] || 0.05;
+          const threshold = Math.max(0.06, median * 1.15);
+          const bucketMs = durationMs / peaks.length;
+
+          const rawSegments = [];
+          let inSeg = false;
+          let segStart = 0;
+
+          for (let i = 0; i < peaks.length; i++) {
+            const active = peaks[i] >= threshold;
+            if (active && !inSeg) { inSeg = true; segStart = i * bucketMs; }
+            else if (!active && inSeg) {
+              inSeg = false;
+              const segEnd = i * bucketMs;
+              if (segEnd - segStart >= 350) rawSegments.push({ startMs: Math.round(segStart), endMs: Math.round(segEnd) });
+            }
+          }
+          if (inSeg) rawSegments.push({ startMs: Math.round(segStart), endMs: Math.round(durationMs) });
+
+          const merged = [];
+          for (const seg of rawSegments) {
+            const prev = merged[merged.length - 1];
+            if (prev && seg.startMs - prev.endMs < 450 && seg.endMs - prev.startMs < 4800) prev.endMs = seg.endMs;
+            else merged.push({ ...seg });
+          }
+
+          const refined = [];
+          for (const seg of merged) {
+            const dur = seg.endMs - seg.startMs;
+            if (dur <= 4500) refined.push(seg);
+            else {
+              const parts = Math.ceil(dur / 3200);
+              const slice = dur / parts;
+              for (let p = 0; p < parts; p++) {
+                refined.push({ startMs: Math.round(seg.startMs + p * slice), endMs: Math.round(seg.startMs + (p + 1) * slice - 60) });
+              }
+            }
+          }
+          return refined;
+        },
+
+        alignLyricsToSegments(lyricsText, segments, fallbackDurMs = 18000) {
+          const lyricLines = (lyricsText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          if (!lyricLines.length) {
+            const segs = segments.length ? segments : [
+              { startMs: 600, endMs: 3600 },
+              { startMs: 3800, endMs: 7200 },
+              { startMs: 7500, endMs: 11200 }
+            ];
+            return segs.map((seg, i) => this.makeLine(this.distributeWordsInRange(`Vocal phrase ${i + 1}`, seg.startMs, seg.endMs)));
+          }
+
+          const lrcGlobal = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+          if (lyricLines.some((l) => /\[\d{1,2}:\d{2}/.test(l))) {
+            const parsed = [];
+            for (const line of lyricLines) {
+              const matches = [...line.matchAll(lrcGlobal)];
+              if (!matches.length) continue;
+              const text = line.replace(lrcGlobal, '').trim();
+              if (!text) continue;
+              for (const m of matches) {
+                const startMs = parseInt(m[1], 10) * 60000 + parseInt(m[2], 10) * 1000 + parseInt((m[3] || '0').padEnd(3, '0').slice(0, 3), 10);
+                parsed.push({ startMs, text });
+              }
+            }
+            parsed.sort((a, b) => a.startMs - b.startMs);
+            return parsed.map((p, i) => {
+              const nextStart = i < parsed.length - 1 ? parsed[i + 1].startMs - 60 : Math.min(fallbackDurMs, p.startMs + 3500);
+              const endMs = Math.max(p.startMs + 400, Math.min(p.startMs + 5500, nextStart));
+              return this.makeLine(this.distributeWordsInRange(p.text, p.startMs, endMs));
+            });
+          }
+
+          const activeStart = segments.length ? segments[0].startMs : 500;
+          const activeEnd = segments.length ? segments[segments.length - 1].endMs : Math.max(5000, fallbackDurMs - 500);
+          const totalSpan = Math.max(2000, activeEnd - activeStart);
+          const totalWords = lyricLines.reduce((acc, l) => acc + l.split(/\s+/).length, 0) || 1;
+
+          let cursor = activeStart;
+          return lyricLines.map((lineText, idx) => {
+            const wCount = lineText.split(/\s+/).length;
+            const share = Math.round((wCount / totalWords) * totalSpan);
+            const startMs = cursor;
+            const endMs = idx === lyricLines.length - 1 ? activeEnd : Math.max(startMs + 400, startMs + share - 60);
+            cursor = endMs + 60;
+            return this.makeLine(this.distributeWordsInRange(lineText, startMs, endMs));
+          });
+        },
+
+        resplitLinesByMaxWords(lines, maxWords = 5) {
+          const allWords = lines.flatMap((l) => l.words);
+          const result = [];
+          let chunk = [];
+          for (const w of allWords) {
+            const prev = chunk[chunk.length - 1];
+            const longPause = prev && (w.startMs - prev.endMs > 1500);
+            if (chunk.length >= maxWords || longPause) {
+              if (chunk.length) result.push(this.makeLine(chunk));
+              chunk = [];
+            }
+            chunk.push(w);
+          }
+          if (chunk.length) result.push(this.makeLine(chunk));
+          return result;
+        },
+
+        fixOverlaps(lines) {
+          const sorted = [...lines].sort((a, b) => a.startMs - b.startMs);
+          for (let i = 0; i < sorted.length; i++) {
+            const line = sorted[i];
+            if (!line.words.length) continue;
+            line.words.sort((a, b) => a.startMs - b.startMs);
+            for (let j = 0; j < line.words.length; j++) {
+              const w = line.words[j];
+              w.startMs = Math.max(0, Math.round(w.startMs));
+              if (w.endMs <= w.startMs + 60) w.endMs = w.startMs + 220;
+              if (j < line.words.length - 1 && w.endMs > line.words[j + 1].startMs) {
+                w.endMs = Math.max(w.startMs + 60, line.words[j + 1].startMs);
+              }
+            }
+            this.syncLineBounds(line);
+            if (i < sorted.length - 1 && line.endMs > sorted[i + 1].startMs - 40) {
+              const clampEnd = Math.max(line.startMs + 200, sorted[i + 1].startMs - 40);
+              const lastW = line.words[line.words.length - 1];
+              if (lastW) lastW.endMs = Math.max(lastW.startMs + 60, clampEnd);
+              this.syncLineBounds(line);
+            }
+          }
+          return sorted;
+        }
+      };
+
+      /* ----------------------------------------------------------------------
+         3. MULTI-FORMAT EXPORTERS (SRT, KINETIC SRT, VTT, ASS, ALPHA WEBM/PNG)
+         ---------------------------------------------------------------------- */
+      const Exporters = {
+        toSrt(lines, mode = 'line', caseMode = 'original') {
+          if (mode === 'word') {
+            const words = lines.flatMap((l) => l.words);
+            return words
+              .map((w, i) => `${i + 1}\r\n${Time.msToSrt(w.startMs)} --> ${Time.msToSrt(w.endMs)}\r\n${Time.applyCase(w.word, caseMode)}`)
+              .join('\r\n\r\n') + (words.length ? '\r\n' : '');
+          }
+          return lines
+            .map((l, i) => `${i + 1}\r\n${Time.msToSrt(l.startMs)} --> ${Time.msToSrt(l.endMs)}\r\n${Time.applyCase(l.words.map((w) => w.word).join(' '), caseMode)}`)
+            .join('\r\n\r\n') + (lines.length ? '\r\n' : '');
+        },
+
+        toVtt(lines, caseMode = 'original') {
+          const body = lines
+            .map((l, i) => `${i + 1}\r\n${Time.msToVtt(l.startMs)} --> ${Time.msToVtt(l.endMs)}\r\n${Time.applyCase(l.words.map((w) => w.word).join(' '), caseMode)}`)
+            .join('\r\n\r\n');
+          return `WEBVTT\r\n\r\n${body}${lines.length ? '\r\n' : ''}`;
+        },
+
+        hexToAssBgr(hex) {
+          const clean = (hex || '#22D3EE').replace('#', '');
+          return `&H00${clean.slice(4, 6) || 'EE'}${clean.slice(2, 4) || 'D3'}${clean.slice(0, 2) || '22'}`.toUpperCase();
+        },
+
+        toAss(lines, style) {
+          const font = (style.font || 'Inter').split(',')[0].replace(/['"]/g, '');
+          const size = Math.round((style.size || 24) * 2.7);
+          const align = style.position === 'top' ? 8 : style.position === 'middle' ? 5 : 2;
+          const accentBgr = this.hexToAssBgr(style.accentColor);
+          const baseBgr = this.hexToAssBgr(style.baseColor || '#FFFFFF');
+          const outBgr = this.hexToAssBgr(style.outlineColor || '#000000');
+          const marginV = Math.round(((style.marginPct || 8) / 100) * 1080);
+
+          const header = [
+            '[Script Info]',
+            'Title: Syncit Word-by-Word Karaoke Captions',
+            'ScriptType: v4.00+',
+            'PlayResX: 1920',
+            'PlayResY: 1080',
+            'ScaledBorderAndShadow: yes',
+            '',
+            '[V4+ Styles]',
+            'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
+            `Style: Syncit,${font},${size},${accentBgr},${baseBgr},${outBgr},&H80000000,-1,0,0,0,100,100,${style.tracking || 0},0,1,3,2,${align},80,80,${marginV},1`,
+            '',
+            '[Events]',
+            'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text'
+          ].join('\r\n');
+
+          const events = lines.map((line) => {
+            const karaoke = line.words
+              .map((w) => {
+                const cs = Math.max(5, Math.round((w.endMs - w.startMs) / 10));
+                return `{\\kf${cs}}${Time.applyCase(w.word, style.caseMode)}`;
+              })
+              .join(' ');
+            return `Dialogue: 0,${Time.msToAss(line.startMs)},${Time.msToAss(line.endMs)},Syncit,,0,0,0,,${karaoke}`;
+          });
+
+          return `${header}\r\n${events.join('\r\n')}\r\n`;
+        },
+
+        drawRoundedRect(ctx, rx, ry, rw, rh, rad) {
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(rx, ry, rw, rh, rad);
+          } else {
+            ctx.moveTo(rx + rad, ry);
+            ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, rad);
+            ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, rad);
+            ctx.arcTo(rx, ry + rh, rx, ry, rad);
+            ctx.arcTo(rx, ry, rx + rw, ry, rad);
+            ctx.closePath();
+          }
+          ctx.fill();
+        },
+
+        drawCaptionFrameToCanvas(ctx, width, height, line, timeMs, style) {
+          ctx.clearRect(0, 0, width, height);
+          if (!line || !line.words.length) return;
+
+          const scale = width / 590;
+          const fontSize = Math.round((style.size || 24) * scale);
+          const fontWeight = style.weight || 700;
+          const fontFamily = style.font || 'Inter, sans-serif';
+          ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+          ctx.textBaseline = 'middle';
+
+          const spaceW = Math.round(fontSize * 0.34);
+          const padX = Math.round(fontSize * 0.28);
+          const maxRowW = width * 0.86;
+
+          const visibleWords = style.preset === 'typewriter'
+            ? line.words.filter((w) => timeMs >= w.startMs)
+            : line.words;
+          if (!visibleWords.length) return;
+
+          const rows = [];
+          let curRow = [];
+          let curW = 0;
+          for (const w of visibleWords) {
+            const label = Time.applyCase(w.word, style.caseMode);
+            const ww = ctx.measureText(label).width + padX * 2;
+            if (curRow.length && curW + spaceW + ww > maxRowW) {
+              rows.push({ words: curRow, width: curW });
+              curRow = [{ ...w, label, wWidth: ww }];
+              curW = ww;
+            } else {
+              curW += (curRow.length ? spaceW : 0) + ww;
+              curRow.push({ ...w, label, wWidth: ww });
+            }
+          }
+          if (curRow.length) rows.push({ words: curRow, width: curW });
+
+          const lineH = Math.round(fontSize * 1.42);
+          const totalH = rows.length * lineH;
+          const marginPx = Math.round(((style.marginPct || 8) / 100) * height);
+          let baseY = height - totalH - marginPx;
+          if (style.position === 'middle') baseY = (height - totalH) / 2;
+          else if (style.position === 'top') baseY = marginPx;
+
+          // Optional caption container background box
+          if (style.boxBg > 0) {
+            const maxW = Math.max(...rows.map((r) => r.width));
+            ctx.fillStyle = `rgba(0, 0, 0, ${(style.boxBg / 100).toFixed(2)})`;
+            this.drawRoundedRect(ctx, (width - maxW) / 2 - 22, baseY - 14, maxW + 44, totalH + 28, Math.round(fontSize * 0.3));
+          }
+
+          rows.forEach((row, rIdx) => {
+            let x = (width - row.width) / 2;
+            const y = baseY + rIdx * lineH + lineH / 2;
+
+            row.words.forEach((w) => {
+              const isActive = timeMs >= w.startMs && timeMs <= w.endMs;
+              const isPast = timeMs > w.endMs;
+
+              ctx.save();
+              if (style.preset === 'pill' && isActive) {
+                ctx.fillStyle = style.accentColor;
+                this.drawRoundedRect(ctx, x, y - fontSize * 0.62, w.wWidth, fontSize * 1.24, Math.round(fontSize * 0.24));
+              }
+
+              if (style.preset === 'pop' && isActive) {
+                ctx.translate(x + w.wWidth / 2, y);
+                ctx.scale(1.16, 1.16);
+                ctx.translate(-(x + w.wWidth / 2), -y);
+              }
+
+              ctx.lineJoin = 'round';
+              ctx.lineWidth = Math.max(3, Math.round(fontSize * 0.14));
+              ctx.strokeStyle = style.outlineColor || '#000000';
+              if (!(style.preset === 'pill' && isActive)) {
+                ctx.strokeText(w.label, x + padX, y);
+              }
+
+              if (style.preset === 'karaoke') {
+                ctx.fillStyle = isActive ? style.accentColor : isPast ? (style.baseColor || '#FFFFFF') : 'rgba(255,255,255,0.52)';
+                if (isActive) {
+                  ctx.shadowColor = style.accentColor;
+                  ctx.shadowBlur = Math.round(fontSize * 0.45);
+                }
+              } else if (style.preset === 'pill') {
+                ctx.fillStyle = isActive ? '#080B12' : (style.baseColor || '#FFFFFF');
+              } else if (style.preset === 'pop' || style.preset === 'typewriter') {
+                ctx.fillStyle = isActive ? style.accentColor : (style.baseColor || '#FFFFFF');
+              } else {
+                ctx.fillStyle = style.baseColor || '#FFFFFF';
+              }
+
+              ctx.fillText(w.label, x + padX, y);
+              ctx.restore();
+              x += w.wWidth + spaceW;
+            });
+          });
+        },
+
+        downloadBlob(blob, filename) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1200);
+        }
+      };
+
+      /* ----------------------------------------------------------------------
+         4. STATE, CUSTOM PRESETS & PERSISTENCE
+         ---------------------------------------------------------------------- */
+      const STORAGE_KEY = 'syncit_studio_v2';
+      const PRESETS_KEY = 'syncit_custom_presets_v1';
+
+      function createDemoState() {
+        const demoLines = [
+          { text: 'Turn the lights down low tonight', start: 600, end: 3400 },
+          { text: 'Feel the bassline pull us in', start: 3650, end: 6400 },
+          { text: 'Every single word locked on beat', start: 6700, end: 9800 },
+          { text: 'Neon echoes start to spin', start: 10100, end: 13100 },
+          { text: 'Drop the overlay onto your timeline', start: 13400, end: 16900 }
+        ];
+        return {
+          theme: 'dark',
+          ytUrl: '',
+          trackName: 'Demo — Midnight Pulse',
+          maxWords: 5,
+          fps: 0,
+          reactiveGlow: true,
+          showGuides: false,
+          style: {
+            preset: 'karaoke',
+            font: 'Inter, sans-serif',
+            caseMode: 'original',
+            size: 24,
+            weight: 700,
+            tracking: 0,
+            marginPct: 8,
+            position: 'bottom',
+            accentColor: '#22D3EE',
+            baseColor: '#FFFFFF',
+            outlineColor: '#000000',
+            boxBg: 0,
+            checkerboard: false
+          },
+          lines: demoLines.map((d) => WordEngine.makeLine(WordEngine.distributeWordsInRange(d.text, d.start, d.end)))
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('syncit_studio_v1');
+          if (!raw) return createDemoState();
+          const parsed = JSON.parse(raw);
+          const base = createDemoState();
+          return {
+            ...base,
+            ...parsed,
+            style: { ...base.style, ...(parsed.style || {}) },
+            lines: Array.isArray(parsed.lines) && parsed.lines.length ? parsed.lines : base.lines
+          };
+        } catch (_) {
+          return createDemoState();
+        }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+
+      function loadCustomPresets() {
+        try {
+          const raw = localStorage.getItem(PRESETS_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveCustomPresets(list) {
+        try { localStorage.setItem(PRESETS_KEY, JSON.stringify(list)); } catch (_) {}
+      }
+
+      let state = loadState();
+      let customPresets = loadCustomPresets();
+      const undoStack = [];
+      const redoStack = [];
+
+      let audioUrl = null;
+      let audioDurationMs = 18000;
+      let waveformPeaks = null;
+      let vocalSegments = [];
+      let waveZoom = 1;
+      let isPlaying = false;
+      let loopLineActive = false;
+      let tapSyncActive = false;
+      let tapSyncIdx = 0;
+      let currentTimeMs = state.lines.length ? state.lines[0].startMs : 0;
+      let selectedLineId = state.lines.length ? state.lines[0].id : null;
+      let selectedWordId = state.lines.length && state.lines[0].words.length ? state.lines[0].words[0].id : null;
+      let rafId = null;
+      let lastTs = null;
+      let waveDrag = null;
+      let activeSpeechRec = null;
+      let renderCancelled = false;
+
+      // 60fps O(1) DOM Caches
+      let lastRenderedLineId = null;
+      let lastActiveWordId = null;
+      let lastHighlightedLineEl = null;
+      let lastHighlightedChipEl = null;
+      let forceStageRebuild = true;
+
+      // DOM Registry
+      const el = {
+        html: document.documentElement,
+        undoBtn: document.getElementById('undoBtn'),
+        redoBtn: document.getElementById('redoBtn'),
+        tourBtn: document.getElementById('tourBtn'),
+        themeBtn: document.getElementById('themeBtn'),
+        resetDemoBtn: document.getElementById('resetDemoBtn'),
+        exportSrtBtn: document.getElementById('exportSrtBtn'),
+        exportAssBtn: document.getElementById('exportAssBtn'),
+        openOverlayModalBtn: document.getElementById('openOverlayModalBtn'),
+
+        stepperNav: document.getElementById('stepperNav'),
+        audioSourceBadge: document.getElementById('audioSourceBadge'),
+        ytUrlInput: document.getElementById('ytUrlInput'),
+        resolveYtUrlBtn: document.getElementById('resolveYtUrlBtn'),
+        uploadZone: document.getElementById('uploadZone'),
+        uploadTitle: document.getElementById('uploadTitle'),
+        uploadSub: document.getElementById('uploadSub'),
+        audioFileInput: document.getElementById('audioFileInput'),
+        detectModeSelect: document.getElementById('detectModeSelect'),
+        rawLyricsInput: document.getElementById('rawLyricsInput'),
+        fetchLrclibQuickBtn: document.getElementById('fetchLrclibQuickBtn'),
+        autoDetectBtn: document.getElementById('autoDetectBtn'),
+        detectStatus: document.getElementById('detectStatus'),
+
+        maxWordsInput: document.getElementById('maxWordsInput'),
+        offsetMsInput: document.getElementById('offsetMsInput'),
+        splitLinesBtn: document.getElementById('splitLinesBtn'),
+        applyOffsetBtn: document.getElementById('applyOffsetBtn'),
+        redistributeWordsBtn: document.getElementById('redistributeWordsBtn'),
+        tapSyncBtn: document.getElementById('tapSyncBtn'),
+        fpsSnapSelect: document.getElementById('fpsSnapSelect'),
+        snapFpsBtn: document.getElementById('snapFpsBtn'),
+        findTextInput: document.getElementById('findTextInput'),
+        replaceTextInput: document.getElementById('replaceTextInput'),
+        findRegexToggle: document.getElementById('findRegexToggle'),
+        runReplaceBtn: document.getElementById('runReplaceBtn'),
+        rawPreviewFmt: document.getElementById('rawPreviewFmt'),
+        rawCodeBox: document.getElementById('rawCodeBox'),
+
+        checkerboardToggle: document.getElementById('checkerboardToggle'),
+        presetGrid: document.getElementById('presetGrid'),
+        presetNameInput: document.getElementById('presetNameInput'),
+        savePresetBtn: document.getElementById('savePresetBtn'),
+        savedPresetsList: document.getElementById('savedPresetsList'),
+        fontSelect: document.getElementById('fontSelect'),
+        caseSelect: document.getElementById('caseSelect'),
+        sizeRange: document.getElementById('sizeRange'),
+        sizeVal: document.getElementById('sizeVal'),
+        weightSelect: document.getElementById('weightSelect'),
+        trackingRange: document.getElementById('trackingRange'),
+        trackingVal: document.getElementById('trackingVal'),
+        marginRange: document.getElementById('marginRange'),
+        marginVal: document.getElementById('marginVal'),
+        accentColorInput: document.getElementById('accentColorInput'),
+        baseColorInput: document.getElementById('baseColorInput'),
+        outlineColorInput: document.getElementById('outlineColorInput'),
+        posSelect: document.getElementById('posSelect'),
+        boxBgRange: document.getElementById('boxBgRange'),
+        boxBgVal: document.getElementById('boxBgVal'),
+
+        trackNameBadge: document.getElementById('trackNameBadge'),
+        reactiveGlowBtn: document.getElementById('reactiveGlowBtn'),
+        safeGuidesBtn: document.getElementById('safeGuidesBtn'),
+        loopLineBtn: document.getElementById('loopLineBtn'),
+        exportPngFrameBtn: document.getElementById('exportPngFrameBtn'),
+        monitor16x9: document.getElementById('monitor16x9'),
+        reactiveGlow: document.getElementById('reactiveGlow'),
+        monitorHudLeft: document.getElementById('monitorHudLeft'),
+        monitorTimecode: document.getElementById('monitorTimecode'),
+        captionStage: document.getElementById('captionStage'),
+
+        waveZoomRange: document.getElementById('waveZoomRange'),
+        waveZoomVal: document.getElementById('waveZoomVal'),
+        waveCanvas: document.getElementById('waveCanvas'),
+
+        tapStrip: document.getElementById('tapStrip'),
+        tapTargetPreview: document.getElementById('tapTargetPreview'),
+        tapStampNowBtn: document.getElementById('tapStampNowBtn'),
+        tapExitBtn: document.getElementById('tapExitBtn'),
+
+        playPauseBtn: document.getElementById('playPauseBtn'),
+        playPauseGlyph: document.getElementById('playPauseGlyph'),
+        stopBtn: document.getElementById('stopBtn'),
+        scrubber: document.getElementById('scrubber'),
+        clockReadout: document.getElementById('clockReadout'),
+        speedSelect: document.getElementById('speedSelect'),
+        audioEl: document.getElementById('audioEl'),
+
+        lineCountBadge: document.getElementById('lineCountBadge'),
+        wordCountBadge: document.getElementById('wordCountBadge'),
+        overlapBadge: document.getElementById('overlapBadge'),
+        autoFixTimingBtn: document.getElementById('autoFixTimingBtn'),
+        addLineBtn: document.getElementById('addLineBtn'),
+        copySrtBtn: document.getElementById('copySrtBtn'),
+        lineList: document.getElementById('lineList'),
+
+        overlayModal: document.getElementById('overlayModal'),
+        closeOverlayModalBtn: document.getElementById('closeOverlayModalBtn'),
+        overlayResSelect: document.getElementById('overlayResSelect'),
+        overlaySrtTypeSelect: document.getElementById('overlaySrtTypeSelect'),
+        renderProgressWrap: document.getElementById('renderProgressWrap'),
+        renderProgressPct: document.getElementById('renderProgressPct'),
+        renderProgressFill: document.getElementById('renderProgressFill'),
+        cancelRenderBtn: document.getElementById('cancelRenderBtn'),
+        renderWebmBtn: document.getElementById('renderWebmBtn'),
+        modalExportPngBtn: document.getElementById('modalExportPngBtn'),
+        modalExportSrtBtn: document.getElementById('modalExportSrtBtn'),
+        modalExportAssBtn: document.getElementById('modalExportAssBtn'),
+        modalExportVttBtn: document.getElementById('modalExportVttBtn'),
+
+        tourModal: document.getElementById('tourModal'),
+        closeTourModalBtn: document.getElementById('closeTourModalBtn'),
+        gotItTourBtn: document.getElementById('gotItTourBtn'),
+
+        resetModal: document.getElementById('resetModal'),
+        closeResetModalBtn: document.getElementById('closeResetModalBtn'),
+        cancelResetBtn: document.getElementById('cancelResetBtn'),
+        confirmResetBtn: document.getElementById('confirmResetBtn'),
+        toastStack: document.getElementById('toastStack')
+      };
+
+      /* --- History & Feedback --- */
+      function pushHistory() {
+        undoStack.push(JSON.stringify(state.lines));
+        if (undoStack.length > 50) undoStack.shift();
+        redoStack.length = 0;
+        el.undoBtn.disabled = undoStack.length === 0;
+        el.redoBtn.disabled = true;
+      }
+
+      function toast(msg, type = 'info') {
+        const div = document.createElement('div');
+        div.className = `toast ${type}`;
+        div.textContent = msg;
+        el.toastStack.appendChild(div);
+        setTimeout(() => {
+          div.style.opacity = '0';
+          div.style.transition = 'opacity 0.2s';
+          setTimeout(() => div.remove(), 220);
+        }, 2500);
+      }
+
+      function setDetectStatus(msg, type = '') {
+        if (!msg) { el.detectStatus.className = 'status-banner'; el.detectStatus.textContent = ''; return; }
+        el.detectStatus.className = `status-banner visible ${type}`.trim();
+        el.detectStatus.textContent = msg;
+      }
+
+      function getTotalDurationMs() {
+        const maxLine = state.lines.reduce((m, l) => Math.max(m, l.endMs), 0);
+        if (audioUrl && Number.isFinite(el.audioEl.duration) && el.audioEl.duration > 0) {
+          return Math.max(Math.round(el.audioEl.duration * 1000), maxLine);
+        }
+        return Math.max(audioDurationMs, maxLine + 1200, 10000);
+      }
+
+      function countOverlaps() {
+        let count = 0;
+        for (let i = 0; i < state.lines.length; i++) {
+          const cur = state.lines[i];
+          const next = state.lines[i + 1];
+          if (cur.endMs <= cur.startMs || (next && cur.endMs > next.startMs)) count++;
+        }
+        return count;
+      }
+
+      /* --- Waveform Decoding & Rendering --- */
+      function generateDemoWaveform() {
+        const peaks = new Float32Array(420);
+        for (let i = 0; i < peaks.length; i++) {
+          const t = (i / peaks.length) * 18000;
+          const active = state.lines.some((l) => t >= l.startMs && t <= l.endMs);
+          peaks[i] = active ? 0.35 + Math.abs(Math.sin(i * 0.45)) * 0.55 : 0.06 + Math.abs(Math.sin(i * 0.2)) * 0.08;
+        }
+        waveformPeaks = peaks;
+        vocalSegments = WordEngine.detectVocalSegments(peaks, 18000);
+      }
+
+      async function loadAudioFile(file) {
+        if (!file) return;
+        pause();
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        audioUrl = URL.createObjectURL(file);
+        el.audioEl.src = audioUrl;
+
+        const cleanTitle = file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+        state.trackName = cleanTitle;
+        el.trackNameBadge.textContent = cleanTitle;
+        el.audioSourceBadge.textContent = 'Loaded Audio';
+        el.audioSourceBadge.className = 'badge badge-success';
+        el.uploadTitle.textContent = file.name;
+        el.uploadSub.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB • Decoding waveform...`;
+
+        el.audioEl.onloadedmetadata = () => { audioDurationMs = Math.round(el.audioEl.duration * 1000); seekTo(0); };
+        el.audioEl.onended = () => pause();
+
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+          const arr = await file.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(arr);
+          audioDurationMs = Math.round(decoded.duration * 1000);
+          const ch = decoded.getChannelData(0);
+          const buckets = 520;
+          const step = Math.max(1, Math.floor(ch.length / buckets));
+          const peaks = new Float32Array(buckets);
+          for (let i = 0; i < buckets; i++) {
+            let max = 0;
+            const base = i * step;
+            const stride = Math.max(1, Math.floor(step / 36));
+            for (let j = 0; j < step; j += stride) {
+              const v = Math.abs(ch[base + j] || 0);
+              if (v > max) max = v;
+            }
+            peaks[i] = max;
+          }
+          waveformPeaks = peaks;
+          vocalSegments = WordEngine.detectVocalSegments(peaks, audioDurationMs);
+          ctx.close().catch(() => {});
+          el.uploadSub.textContent = `${Time.msToMmSs(audioDurationMs)} • ${vocalSegments.length} vocal regions detected`;
+          setDetectStatus(`Detected ${vocalSegments.length} vocal regions. Click "Auto-Detect & Generate Captions".`, 'success');
+          drawWaveCanvas();
+        } catch (_) {
+          el.uploadSub.textContent = 'Audio loaded (waveform preview unavailable for this codec)';
+          drawWaveCanvas();
+        }
+      }
+
+      function getWaveWindow() {
+        const total = getTotalDurationMs();
+        const span = total / waveZoom;
+        let start = currentTimeMs - span * 0.35;
+        if (start < 0) start = 0;
+        if (start + span > total) start = Math.max(0, total - span);
+        return { start, end: start + span, span };
+      }
+
+      function drawWaveCanvas() {
+        const canvas = el.waveCanvas;
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(220, Math.floor(rect.width));
+        const h = 86;
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#070A12';
+        ctx.fillRect(0, 0, w, h);
+
+        const total = getTotalDurationMs();
+        const { start, end, span } = getWaveWindow();
+        const msToX = (ms) => ((ms - start) / span) * w;
+
+        ctx.fillStyle = 'rgba(99, 102, 241, 0.08)';
+        for (const seg of vocalSegments) {
+          if (seg.endMs < start || seg.startMs > end) continue;
+          const x1 = Math.max(0, msToX(seg.startMs));
+          const x2 = Math.min(w, msToX(seg.endMs));
+          ctx.fillRect(x1, 0, Math.max(2, x2 - x1), 50);
+        }
+
+        const mid = 28;
+        if (waveformPeaks) {
+          const bars = Math.min(w, 340);
+          const bw = w / bars;
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.55)';
+          for (let i = 0; i < bars; i++) {
+            const t = start + (i / bars) * span;
+            const idx = Math.min(waveformPeaks.length - 1, Math.max(0, Math.floor((t / total) * waveformPeaks.length)));
+            const amp = waveformPeaks[idx] * 22;
+            ctx.fillRect(i * bw, mid - amp, Math.max(1, bw - 1), Math.max(2, amp * 2));
+          }
+        }
+
+        const laneY = 54;
+        const laneH = 26;
+        state.lines.forEach((line) => {
+          line.words.forEach((word) => {
+            if (word.endMs < start || word.startMs > end) return;
+            const x1 = Math.max(0, msToX(word.startMs));
+            const x2 = Math.min(w, msToX(word.endMs));
+            const cw = Math.max(3, x2 - x1);
+            const isAct = currentTimeMs >= word.startMs && currentTimeMs <= word.endMs;
+            const isSel = word.id === selectedWordId;
+
+            ctx.fillStyle = isAct ? 'rgba(34, 211, 238, 0.42)' : isSel ? 'rgba(99, 102, 241, 0.45)' : 'rgba(99, 102, 241, 0.22)';
+            ctx.strokeStyle = isAct ? '#22D3EE' : isSel ? '#818CF8' : 'rgba(129, 140, 248, 0.45)';
+            ctx.lineWidth = 1;
+            ctx.fillRect(x1, laneY, cw, laneH);
+            ctx.strokeRect(x1 + 0.5, laneY + 0.5, Math.max(2, cw - 1), laneH - 1);
+
+            if (cw > 22) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(x1 + 3, laneY, cw - 6, laneH);
+              ctx.clip();
+              ctx.fillStyle = '#F8FAFC';
+              ctx.font = '10px Inter, sans-serif';
+              ctx.fillText(word.word, x1 + 4, laneY + 16);
+              ctx.restore();
+            }
+          });
+        });
+
+        const px = msToX(currentTimeMs);
+        if (px >= 0 && px <= w) {
+          ctx.strokeStyle = '#F43F5E';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, h);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      /* --- UI Renderers --- */
+      function applyTheme() { el.html.setAttribute('data-theme', state.theme); }
+
+      function renderRawPreview() {
+        const fmt = el.rawPreviewFmt.value;
+        if (fmt === 'vtt') el.rawCodeBox.textContent = Exporters.toVtt(state.lines, state.style.caseMode);
+        else if (fmt === 'ass') el.rawCodeBox.textContent = Exporters.toAss(state.lines, state.style);
+        else el.rawCodeBox.textContent = Exporters.toSrt(state.lines, 'line', state.style.caseMode);
+      }
+
+      function renderSavedPresets() {
+        el.savedPresetsList.innerHTML = '';
+        if (!customPresets.length) {
+          el.savedPresetsList.innerHTML = '<span class="helper">No saved custom presets yet.</span>';
+          return;
+        }
+        customPresets.forEach((p, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'saved-preset-chip';
+          chip.innerHTML = `<button type="button" class="btn btn-ghost btn-xs load-p" style="padding:1px 4px;"></button><button type="button" class="btn btn-danger-ghost btn-xs del-p" style="padding:1px 4px;">&times;</button>`;
+          chip.querySelector('.load-p').textContent = p.name;
+          chip.querySelector('.load-p').addEventListener('click', () => {
+            state.style = { ...state.style, ...p.style };
+            saveState();
+            applyStyleControls();
+            renderMonitor();
+            toast(`Applied preset "${p.name}"`, 'success');
+          });
+          chip.querySelector('.del-p').addEventListener('click', () => {
+            customPresets.splice(idx, 1);
+            saveCustomPresets(customPresets);
+            renderSavedPresets();
+          });
+          el.savedPresetsList.appendChild(chip);
+        });
+      }
+
+      function applyStyleControls() {
+        const st = state.style;
+        el.fontSelect.value = st.font;
+        el.caseSelect.value = st.caseMode || 'original';
+        el.posSelect.value = st.position;
+        el.sizeRange.value = st.size;
+        el.sizeVal.textContent = `${st.size}px`;
+        el.weightSelect.value = String(st.weight || 700);
+        el.trackingRange.value = st.tracking || 0;
+        el.trackingVal.textContent = `${st.tracking || 0}px`;
+        el.marginRange.value = st.marginPct || 8;
+        el.marginVal.textContent = `${st.marginPct || 8}%`;
+        el.accentColorInput.value = st.accentColor;
+        el.baseColorInput.value = st.baseColor || '#FFFFFF';
+        el.outlineColorInput.value = st.outlineColor || '#000000';
+        el.boxBgRange.value = st.boxBg || 0;
+        el.boxBgVal.textContent = `${st.boxBg || 0}%`;
+        el.checkerboardToggle.checked = !!st.checkerboard;
+
+        el.monitor16x9.classList.toggle('checkerboard', !!st.checkerboard);
+        el.monitor16x9.classList.toggle('show-guides', !!state.showGuides);
+        el.monitor16x9.classList.toggle('pos-middle', st.position === 'middle');
+        el.monitor16x9.classList.toggle('pos-top', st.position === 'top');
+        el.monitor16x9.style.paddingTop = st.position === 'top' ? `${st.marginPct || 8}%` : '20px';
+        el.monitor16x9.style.paddingBottom = st.position === 'bottom' ? `${st.marginPct || 8}%` : '20px';
+
+        el.reactiveGlowBtn.classList.toggle('btn-active', !!state.reactiveGlow);
+        el.safeGuidesBtn.classList.toggle('btn-active', !!state.showGuides);
+        el.reactiveGlow.style.setProperty('--glow-color', `${st.accentColor}44`);
+        if (!state.reactiveGlow) el.reactiveGlow.style.setProperty('--glow-intensity', '0');
+
+        el.presetGrid.querySelectorAll('.preset-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.preset === st.preset);
+        });
+        el.trackNameBadge.textContent = state.trackName;
+        el.maxWordsInput.value = state.maxWords;
+        el.fpsSnapSelect.value = String(state.fps || 0);
+        if (el.ytUrlInput && state.ytUrl !== undefined && document.activeElement !== el.ytUrlInput) {
+          el.ytUrlInput.value = state.ytUrl;
+        }
+        forceStageRebuild = true;
+      }
+
+      function renderTapSyncUI() {
+        el.tapStrip.classList.toggle('active', tapSyncActive);
+        el.tapSyncBtn.classList.toggle('btn-warning', tapSyncActive);
+        if (!tapSyncActive) return;
+        const target = state.lines[Math.min(tapSyncIdx, Math.max(0, state.lines.length - 1))];
+        el.tapTargetPreview.textContent = target ? `#${tapSyncIdx + 1}: ${target.words.map((w) => w.word).join(' ')}` : 'Done!';
+      }
+
+      function renderMonitor() {
+        const total = getTotalDurationMs();
+        el.scrubber.max = String(total);
+        el.scrubber.value = String(Math.min(currentTimeMs, total));
+        el.monitorTimecode.textContent = Time.msToSrt(currentTimeMs);
+        el.clockReadout.textContent = `${Time.msToClock(currentTimeMs)} / ${Time.msToClock(total)}`;
+        el.playPauseGlyph.innerHTML = isPlaying ? '&#10074;&#10074;' : '&#9654;';
+        el.loopLineBtn.classList.toggle('btn-active', loopLineActive);
+
+        // Audio-reactive ambient glow driven by waveform energy at current playhead
+        if (state.reactiveGlow && !state.style.checkerboard && waveformPeaks) {
+          const pIdx = Math.min(waveformPeaks.length - 1, Math.max(0, Math.floor((currentTimeMs / total) * waveformPeaks.length)));
+          const energy = waveformPeaks[pIdx] || 0.1;
+          el.reactiveGlow.style.setProperty('--glow-intensity', (0.2 + energy * 0.75).toFixed(2));
+        }
+
+        const activeLine = state.lines.find((l) => currentTimeMs >= l.startMs && currentTimeMs <= l.endMs);
+        const activeWord = activeLine ? activeLine.words.find((w) => currentTimeMs >= w.startMs && currentTimeMs <= w.endMs) : null;
+        const st = state.style;
+
+        if (!activeLine || !activeLine.words.length) {
+          if (lastRenderedLineId !== null || forceStageRebuild) {
+            el.captionStage.innerHTML = '';
+            el.captionStage.classList.add('empty');
+            lastRenderedLineId = null;
+            lastActiveWordId = null;
+            forceStageRebuild = false;
+          }
+        } else {
+          const needDomRebuild = forceStageRebuild || lastRenderedLineId !== activeLine.id;
+          if (needDomRebuild) {
+            el.captionStage.style.fontFamily = st.font;
+            el.captionStage.style.fontSize = `${st.size}px`;
+            el.captionStage.style.fontWeight = String(st.weight || 700);
+            el.captionStage.style.letterSpacing = `${st.tracking || 0}px`;
+            el.captionStage.style.background = st.boxBg > 0 ? `rgba(0,0,0,${(st.boxBg / 100).toFixed(2)})` : 'transparent';
+            el.captionStage.classList.remove('empty');
+            el.captionStage.innerHTML = '';
+            activeLine.words.forEach((w) => {
+              const span = document.createElement('span');
+              span.className = 'stage-word';
+              span.dataset.wid = w.id;
+              span.textContent = Time.applyCase(w.word, st.caseMode);
+              el.captionStage.appendChild(span);
+            });
+            lastRenderedLineId = activeLine.id;
+            forceStageRebuild = false;
+            lastActiveWordId = '__force__';
+          }
+
+          const curWId = activeWord ? activeWord.id : null;
+          if (needDomRebuild || curWId !== lastActiveWordId) {
+            lastActiveWordId = curWId;
+            const spans = el.captionStage.children;
+            const outColor = st.outlineColor || '#000000';
+            const baseColor = st.baseColor || '#FFFFFF';
+            for (let i = 0; i < activeLine.words.length; i++) {
+              const w = activeLine.words[i];
+              const span = spans[i];
+              if (!span) continue;
+              const isAct = currentTimeMs >= w.startMs && currentTimeMs <= w.endMs;
+              const isPast = currentTimeMs > w.endMs;
+
+              span.style.opacity = '1';
+              span.style.backgroundColor = 'transparent';
+              span.style.transform = 'scale(1)';
+              span.style.textShadow = `0 2px 6px ${outColor}, 0 0 3px ${outColor}`;
+
+              if (st.preset === 'karaoke') {
+                span.style.color = isAct ? st.accentColor : isPast ? baseColor : 'rgba(255,255,255,0.52)';
+                if (isAct) span.style.textShadow = `0 0 15px ${st.accentColor}, 0 2px 6px ${outColor}`;
+              } else if (st.preset === 'pill') {
+                span.style.color = isAct ? '#080B12' : baseColor;
+                span.style.backgroundColor = isAct ? st.accentColor : 'transparent';
+                if (isAct) span.style.textShadow = 'none';
+              } else if (st.preset === 'pop') {
+                span.style.color = isAct ? st.accentColor : baseColor;
+                span.style.transform = isAct ? 'scale(1.16)' : 'scale(1)';
+              } else if (st.preset === 'typewriter') {
+                span.style.opacity = currentTimeMs >= w.startMs ? '1' : '0';
+                span.style.color = isAct ? st.accentColor : baseColor;
+              } else {
+                span.style.color = baseColor;
+              }
+            }
+          }
+        }
+
+        const nextLineEl = activeLine ? el.lineList.querySelector(`.line-card[data-line-id="${activeLine.id}"]`) : null;
+        if (lastHighlightedLineEl !== nextLineEl) {
+          if (lastHighlightedLineEl) lastHighlightedLineEl.classList.remove('is-playing');
+          if (nextLineEl) nextLineEl.classList.add('is-playing');
+          lastHighlightedLineEl = nextLineEl;
+        }
+        const nextChipEl = activeWord ? el.lineList.querySelector(`.word-chip[data-wid="${activeWord.id}"]`) : null;
+        if (lastHighlightedChipEl !== nextChipEl) {
+          if (lastHighlightedChipEl) lastHighlightedChipEl.classList.remove('active-word');
+          if (nextChipEl) nextChipEl.classList.add('active-word');
+          lastHighlightedChipEl = nextChipEl;
+        }
+
+        drawWaveCanvas();
+      }
+
+      function renderEditor() {
+        const totalWords = state.lines.reduce((acc, l) => acc + l.words.length, 0);
+        const overlaps = countOverlaps();
+        el.lineCountBadge.textContent = `${state.lines.length} ${state.lines.length === 1 ? 'line' : 'lines'}`;
+        el.wordCountBadge.textContent = `${totalWords} words`;
+
+        if (overlaps > 0) {
+          el.overlapBadge.style.display = 'inline-flex';
+          el.overlapBadge.textContent = `${overlaps} overlap${overlaps === 1 ? '' : 's'}`;
+          el.autoFixTimingBtn.style.display = 'inline-flex';
+        } else {
+          el.overlapBadge.style.display = 'none';
+          el.autoFixTimingBtn.style.display = 'none';
+        }
+
+        el.lineList.innerHTML = '';
+        lastHighlightedLineEl = null;
+        lastHighlightedChipEl = null;
+        forceStageRebuild = true;
+
+        if (!state.lines.length) {
+          el.lineList.innerHTML = '<div style="padding:36px;text-align:center;color:var(--text-muted);">No caption lines yet. Paste a song URL or upload audio in Step 1.</div>';
+          renderMonitor();
+          renderRawPreview();
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        state.lines.forEach((line, lIdx) => {
+          const next = state.lines[lIdx + 1];
+          const hasOverlap = line.endMs <= line.startMs || (next && line.endMs > next.startMs);
+          const card = document.createElement('div');
+          card.className = 'line-card' + (hasOverlap ? ' has-overlap' : '') + (tapSyncActive && lIdx === tapSyncIdx ? ' is-tap-target' : '');
+          card.dataset.lineId = line.id;
+
+          const top = document.createElement('div');
+          top.className = 'line-top';
+          top.innerHTML = `
+            <div class="line-left">
+              <button type="button" class="line-num" title="Seek playhead to line #${lIdx + 1}">#${lIdx + 1}</button>
+              <span class="time-pill">${Time.msToSrt(line.startMs)} &rarr; ${Time.msToSrt(line.endMs)}</span>
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-xs add-word-btn">+ Word</button>
+              <button type="button" class="btn btn-xs merge-line-btn" ${lIdx === state.lines.length - 1 ? 'disabled' : ''}>Merge Next</button>
+              <button type="button" class="btn btn-danger-ghost btn-xs del-line-btn">&times;</button>
+            </div>
+          `;
+
+          top.querySelector('.line-num').addEventListener('click', () => { selectedLineId = line.id; seekTo(line.startMs); });
+          top.querySelector('.add-word-btn').addEventListener('click', () => {
+            pushHistory();
+            const lastW = line.words[line.words.length - 1];
+            const s = lastW ? lastW.endMs + 20 : line.startMs;
+            const nw = { id: Time.uid('w'), word: 'word', startMs: s, endMs: s + 400 };
+            line.words.push(nw);
+            WordEngine.syncLineBounds(line);
+            selectedLineId = line.id;
+            selectedWordId = nw.id;
+            saveState();
+            renderEditor();
+          });
+          top.querySelector('.merge-line-btn').addEventListener('click', () => {
+            if (!next) return;
+            pushHistory();
+            line.words = [...line.words, ...next.words];
+            WordEngine.syncLineBounds(line);
+            state.lines.splice(lIdx + 1, 1);
+            saveState();
+            renderEditor();
+          });
+          top.querySelector('.del-line-btn').addEventListener('click', () => {
+            pushHistory();
+            state.lines.splice(lIdx, 1);
+            saveState();
+            renderEditor();
+          });
+          card.appendChild(top);
+
+          const chipsWrap = document.createElement('div');
+          chipsWrap.className = 'word-chips';
+          let selectedWordObj = null;
+          let selectedWordIdx = -1;
+
+          line.words.forEach((w, wIdx) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'word-chip' + (w.id === selectedWordId ? ' selected' : '');
+            chip.dataset.wid = w.id;
+            chip.dataset.start = String(w.startMs);
+            chip.dataset.end = String(w.endMs);
+            chip.innerHTML = `<span></span><span class="word-chip-ms">${(w.startMs / 1000).toFixed(2)}s</span>`;
+            chip.querySelector('span').textContent = w.word;
+            chip.addEventListener('click', () => {
+              selectedLineId = line.id;
+              selectedWordId = w.id;
+              seekTo(w.startMs);
+              renderEditor();
+            });
+            chipsWrap.appendChild(chip);
+            if (w.id === selectedWordId) { selectedWordObj = w; selectedWordIdx = wIdx; }
+          });
+          card.appendChild(chipsWrap);
+
+          if (selectedWordObj) {
+            const insp = document.createElement('div');
+            insp.className = 'word-inspector';
+            insp.innerHTML = `
+              <span class="wi-label">Word</span>
+              <input type="text" class="wi-input wi-text" style="width:105px;font-weight:600;" />
+              <span class="wi-label">Start</span>
+              <input type="number" class="wi-input mono wi-start" step="25" style="width:74px;" />
+              <span class="wi-label">End</span>
+              <input type="number" class="wi-input mono wi-end" step="25" style="width:74px;" />
+              <button type="button" class="btn btn-xs mono wi-nudge-l">-50ms</button>
+              <button type="button" class="btn btn-xs mono wi-nudge-r">+50ms</button>
+              <button type="button" class="btn btn-xs wi-stamp-in">In @ Playhead</button>
+              <button type="button" class="btn btn-xs wi-stamp-out">Out @ Playhead</button>
+              <button type="button" class="btn btn-xs wi-split-here" ${selectedWordIdx === 0 ? 'disabled' : ''}>Split Line Here</button>
+              <button type="button" class="btn btn-danger-ghost btn-xs wi-del-word">Del Word</button>
+            `;
+            const tIn = insp.querySelector('.wi-text');
+            const sIn = insp.querySelector('.wi-start');
+            const eIn = insp.querySelector('.wi-end');
+            tIn.value = selectedWordObj.word;
+            sIn.value = selectedWordObj.startMs;
+            eIn.value = selectedWordObj.endMs;
+
+            tIn.addEventListener('change', () => {
+              pushHistory();
+              selectedWordObj.word = tIn.value.trim() || selectedWordObj.word;
+              saveState();
+              renderEditor();
+            });
+            sIn.addEventListener('change', () => {
+              pushHistory();
+              selectedWordObj.startMs = Math.max(0, parseInt(sIn.value, 10) || 0);
+              if (selectedWordObj.endMs <= selectedWordObj.startMs) selectedWordObj.endMs = selectedWordObj.startMs + 150;
+              WordEngine.syncLineBounds(line);
+              saveState();
+              renderEditor();
+            });
+            eIn.addEventListener('change', () => {
+              pushHistory();
+              selectedWordObj.endMs = Math.max(selectedWordObj.startMs + 60, parseInt(eIn.value, 10) || selectedWordObj.startMs + 200);
+              WordEngine.syncLineBounds(line);
+              saveState();
+              renderEditor();
+            });
+            insp.querySelector('.wi-nudge-l').addEventListener('click', () => {
+              pushHistory();
+              const dur = Math.max(80, selectedWordObj.endMs - selectedWordObj.startMs);
+              selectedWordObj.startMs = Math.max(0, selectedWordObj.startMs - 50);
+              selectedWordObj.endMs = selectedWordObj.startMs + dur;
+              WordEngine.syncLineBounds(line);
+              saveState();
+              renderEditor();
+            });
+            insp.querySelector('.wi-nudge-r').addEventListener('click', () => {
+              pushHistory();
+              const dur = Math.max(80, selectedWordObj.endMs - selectedWordObj.startMs);
+              selectedWordObj.startMs += 50;
+              selectedWordObj.endMs = selectedWordObj.startMs + dur;
+              WordEngine.syncLineBounds(line);
+              saveState();
+              renderEditor();
+            });
+            insp.querySelector('.wi-stamp-in').addEventListener('click', () => {
+              pushHistory();
+              selectedWordObj.startMs = Math.round(currentTimeMs);
+              if (selectedWordObj.endMs <= selectedWordObj.startMs + 60) selectedWordObj.endMs = selectedWordObj.startMs + 300;
+              WordEngine.syncLineBounds(line);
+              saveState();
+              renderEditor();
+            });
+            insp.querySelector('.wi-stamp-out').addEventListener('click', () => {
+              pushHistory();
+              selectedWordObj.endMs = Math.max(selectedWordObj.startMs + 60, Math.round(currentTimeMs));
+              WordEngine.syncLineBounds(line);
+              saveState();
+              renderEditor();
+            });
+            insp.querySelector('.wi-split-here').addEventListener('click', () => {
+              if (selectedWordIdx <= 0) return;
+              pushHistory();
+              const left = line.words.slice(0, selectedWordIdx);
+              const right = line.words.slice(selectedWordIdx);
+              line.words = left;
+              WordEngine.syncLineBounds(line);
+              const newLine = WordEngine.makeLine(right);
+              state.lines.splice(lIdx + 1, 0, newLine);
+              selectedLineId = newLine.id;
+              saveState();
+              renderEditor();
+              toast('Split line at selected word', 'info');
+            });
+            insp.querySelector('.wi-del-word').addEventListener('click', () => {
+              pushHistory();
+              line.words.splice(selectedWordIdx, 1);
+              if (!line.words.length) state.lines.splice(lIdx, 1);
+              else WordEngine.syncLineBounds(line);
+              selectedWordId = null;
+              saveState();
+              renderEditor();
+            });
+            card.appendChild(insp);
+          }
+
+          frag.appendChild(card);
+        });
+
+        el.lineList.appendChild(frag);
+        renderTapSyncUI();
+        renderMonitor();
+        renderRawPreview();
+      }
+
+      /* --- Playback Engine --- */
+      function seekTo(ms) {
+        const total = getTotalDurationMs();
+        currentTimeMs = Math.max(0, Math.min(ms, total));
+        if (audioUrl && el.audioEl.readyState >= 1) el.audioEl.currentTime = currentTimeMs / 1000;
+        renderMonitor();
+      }
+
+      function tick(now) {
+        if (!isPlaying) return;
+        const rate = parseFloat(el.speedSelect.value) || 1;
+        const total = getTotalDurationMs();
+        if (audioUrl && !el.audioEl.paused) currentTimeMs = Math.round(el.audioEl.currentTime * 1000);
+        else {
+          if (lastTs !== null) currentTimeMs += (now - lastTs) * rate;
+          lastTs = now;
+        }
+        if (loopLineActive) {
+          const target = state.lines.find((l) => l.id === selectedLineId) || state.lines.find((l) => currentTimeMs >= l.startMs && currentTimeMs <= l.endMs);
+          if (target && currentTimeMs >= target.endMs) seekTo(target.startMs);
+        }
+        if (currentTimeMs >= total) { currentTimeMs = total; pause(); return; }
+        renderMonitor();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function play() {
+        if (isPlaying) return;
+        if (currentTimeMs >= getTotalDurationMs() - 50) seekTo(0);
+        isPlaying = true;
+        if (audioUrl) {
+          el.audioEl.playbackRate = parseFloat(el.speedSelect.value) || 1;
+          el.audioEl.currentTime = currentTimeMs / 1000;
+          el.audioEl.play().catch(() => toast('Click Play again to start audio', 'warning'));
+        }
+        lastTs = performance.now();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(tick);
+        renderMonitor();
+      }
+
+      function pause() {
+        isPlaying = false;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        lastTs = null;
+        if (audioUrl && !el.audioEl.paused) el.audioEl.pause();
+        renderMonitor();
+      }
+
+      /* --- Tap-to-Sync Line Stamping --- */
+      function stampTapLine() {
+        if (!tapSyncActive || !state.lines.length) return;
+        if (tapSyncIdx >= state.lines.length) {
+          tapSyncActive = false;
+          renderEditor();
+          return;
+        }
+        pushHistory();
+        const nowMs = Math.round(currentTimeMs);
+        if (tapSyncIdx > 0) {
+          const prev = state.lines[tapSyncIdx - 1];
+          const prevText = prev.words.map((w) => w.word).join(' ');
+          const newEnd = Math.max(prev.startMs + 300, Math.min(prev.startMs + 5500, nowMs - 60));
+          prev.words = WordEngine.distributeWordsInRange(prevText, prev.startMs, newEnd);
+          WordEngine.syncLineBounds(prev);
+        }
+        const cur = state.lines[tapSyncIdx];
+        const curText = cur.words.map((w) => w.word).join(' ');
+        cur.words = WordEngine.distributeWordsInRange(curText, nowMs, nowMs + 3200);
+        WordEngine.syncLineBounds(cur);
+        tapSyncIdx++;
+        if (tapSyncIdx >= state.lines.length) {
+          tapSyncActive = false;
+          toast('Tap-to-Sync complete!', 'success');
+        }
+        saveState();
+        renderEditor();
+      }
+
+      /* --- URL Resolver & Auto-Detect Engines --- */
+      function cleanTrackMeta(rawTitle, rawAuthor) {
+        let artist = (rawAuthor || '').replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').replace(/\s+Official$/i, '').trim();
+        let title = (rawTitle || '')
+          .replace(/\(\s*(?:official\s+)?(?:music\s+)?(?:video|audio|lyric(?:s)?(?:\s+video)?|visualizer|mv|hd|4k|live|remastered(?:\s+\d{4})?)\s*\)/gi, '')
+          .replace(/\[\s*(?:official\s+)?(?:music\s+)?(?:video|audio|lyric(?:s)?|4k|hd)\s*\]/gi, '')
+          .replace(/\s*(?:\(|\[)?(?:feat\.?|ft\.?|featuring)\s+[^)\]]+(?:\)|\])?/gi, '')
+          .replace(/\s*\|\s*.+$/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const split = title.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+        if (split) { artist = split[1].trim(); title = split[2].trim(); }
+        return { title: title || (rawTitle || '').trim(), artist };
+      }
+
+      async function resolveYtMusicUrl() {
+        const url = (el.ytUrlInput.value || '').trim();
+        if (!url) return setDetectStatus('Paste a YouTube, YouTube Music, or Spotify URL first.', 'warning');
+        let parsed;
+        try { parsed = new URL(url); } catch (_) { return setDetectStatus('Enter a valid https:// URL.', 'error'); }
+
+        state.ytUrl = url;
+        saveState();
+        el.resolveYtUrlBtn.disabled = true;
+        el.resolveYtUrlBtn.textContent = '...';
+        setDetectStatus('Resolving song metadata from URL...', '');
+
+        try {
+          let rawTitle = '';
+          let rawAuthor = '';
+          try {
+            const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+            if (res.ok) {
+              const data = await res.json();
+              if (!data.error && data.title) { rawTitle = data.title; rawAuthor = data.author_name || ''; }
+            }
+          } catch (_) {}
+
+          if (!rawTitle && /youtu\.be|youtube\.com/i.test(parsed.hostname)) {
+            const normUrl = url.replace('music.youtube.com', 'www.youtube.com');
+            const ytRes = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(normUrl)}&format=json`);
+            if (ytRes.ok) {
+              const ytData = await ytRes.json();
+              rawTitle = ytData.title || '';
+              rawAuthor = ytData.author_name || '';
+            }
+          }
+
+          if (!rawTitle) throw new Error('Could not resolve track info from that link.');
+
+          const cleaned = cleanTrackMeta(rawTitle, rawAuthor);
+          state.trackName = cleaned.artist ? `${cleaned.artist} — ${cleaned.title}` : cleaned.title;
+          applyStyleControls();
+          setDetectStatus(`Resolved "${state.trackName}" — fetching synced lyrics...`, '');
+
+          const params = new URLSearchParams();
+          if (cleaned.title) params.set('track_name', cleaned.title);
+          if (cleaned.artist) params.set('artist_name', cleaned.artist);
+          let lrclibRes = await fetch(`https://lrclib.net/api/search?${params.toString()}`);
+          let items = lrclibRes.ok ? await lrclibRes.json() : [];
+          if (!Array.isArray(items) || !items.length) {
+            const qRes = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(`${cleaned.title} ${cleaned.artist}`.trim())}`);
+            items = qRes.ok ? await qRes.json() : [];
+          }
+
+          const best = Array.isArray(items) ? (items.find((d) => d.syncedLyrics) || items.find((d) => d.plainLyrics)) : null;
+          if (!best) {
+            setDetectStatus(`Resolved "${state.trackName}", but LRCLIB has no match. Paste lyrics below to auto-align.`, 'warning');
+            return;
+          }
+
+          const rawLyrics = best.syncedLyrics || best.plainLyrics;
+          el.rawLyricsInput.value = rawLyrics;
+          pushHistory();
+          const aligned = WordEngine.alignLyricsToSegments(rawLyrics, vocalSegments, best.duration ? best.duration * 1000 : getTotalDurationMs());
+          state.lines = WordEngine.resplitLinesByMaxWords(aligned, parseInt(el.maxWordsInput.value, 10) || 5);
+          selectedLineId = state.lines[0] ? state.lines[0].id : null;
+          selectedWordId = state.lines[0] && state.lines[0].words[0] ? state.lines[0].words[0].id : null;
+          saveState();
+          renderEditor();
+          seekTo(state.lines[0] ? state.lines[0].startMs : 0);
+          setDetectStatus(`Loaded ${state.lines.length} word-timed lines for "${best.trackName}".`, 'success');
+          toast(`Loaded "${best.trackName}"`, 'success');
+        } catch (err) {
+          setDetectStatus(err.message || 'Could not resolve URL.', 'error');
+        } finally {
+          el.resolveYtUrlBtn.disabled = false;
+          el.resolveYtUrlBtn.textContent = 'Fetch';
+        }
+      }
+
+      async function autoFetchLrclibFromTrackName() {
+        const query = (state.trackName || '').replace(/^Demo\s*[-—]\s*/i, '').trim();
+        if (!query) return setDetectStatus('Upload a named song file or paste a URL first.', 'warning');
+        el.fetchLrclibQuickBtn.disabled = true;
+        setDetectStatus(`Searching LRCLIB for "${query}"...`, '');
+        try {
+          const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`);
+          if (!res.ok) throw new Error('LRCLIB search failed');
+          const data = await res.json();
+          const best = Array.isArray(data) ? (data.find((d) => d.syncedLyrics) || data.find((d) => d.plainLyrics)) : null;
+          if (!best) return setDetectStatus(`No LRCLIB match for "${query}". Paste lyrics below.`, 'warning');
+          const raw = best.syncedLyrics || best.plainLyrics;
+          el.rawLyricsInput.value = raw;
+          pushHistory();
+          const aligned = WordEngine.alignLyricsToSegments(raw, vocalSegments, getTotalDurationMs());
+          state.lines = WordEngine.resplitLinesByMaxWords(aligned, parseInt(el.maxWordsInput.value, 10) || 5);
+          state.trackName = `${best.artistName} — ${best.trackName}`;
+          saveState();
+          applyStyleControls();
+          renderEditor();
+          setDetectStatus(`Matched "${best.trackName}" — ${state.lines.length} word-timed lines ready.`, 'success');
+          toast('Synced lyrics loaded', 'success');
+        } catch (_) {
+          setDetectStatus('Could not reach LRCLIB. Paste lyrics to use offline Vocal-Onset Align.', 'error');
+        } finally {
+          el.fetchLrclibQuickBtn.disabled = false;
+        }
+      }
+
+      async function runAutoDetect() {
+        const mode = el.detectModeSelect.value;
+        if (mode === 'speech') {
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SR) return setDetectStatus('Web Speech API is unavailable here. Use Vocal-Onset Auto-Align or LRCLIB.', 'warning');
+          if (activeSpeechRec) {
+            activeSpeechRec.stop();
+            activeSpeechRec = null;
+            el.autoDetectBtn.textContent = 'Auto-Detect & Generate Captions';
+            return setDetectStatus('Stopped live speech capture.', 'info');
+          }
+          try {
+            const rec = new SR();
+            rec.continuous = true;
+            rec.interimResults = false;
+            rec.lang = 'en-US';
+            activeSpeechRec = rec;
+            el.autoDetectBtn.textContent = 'Stop Live Speech Detection';
+            setDetectStatus('Listening for spoken/sung words...', 'warning');
+            const startedAt = performance.now();
+            const basePlayhead = currentTimeMs;
+            if (audioUrl && !isPlaying) play();
+            rec.onresult = (event) => {
+              for (let i = event.resultIndex; i < event.results.length; i++) {
+                if (!event.results[i].isFinal) continue;
+                const transcript = event.results[i][0].transcript.trim();
+                if (!transcript) continue;
+                pushHistory();
+                const endMs = Math.round(isPlaying ? currentTimeMs : basePlayhead + (performance.now() - startedAt));
+                const startMs = Math.max(0, endMs - Math.max(900, transcript.split(/\s+/).length * 360));
+                const nl = WordEngine.makeLine(WordEngine.distributeWordsInRange(transcript, startMs, endMs));
+                if (nl) state.lines.push(nl);
+                saveState();
+                renderEditor();
+              }
+            };
+            rec.onerror = (err) => {
+              setDetectStatus(`Speech error: ${err.error || 'mic permission needed'}.`, 'error');
+              activeSpeechRec = null;
+              el.autoDetectBtn.textContent = 'Auto-Detect & Generate Captions';
+            };
+            rec.onend = () => { activeSpeechRec = null; el.autoDetectBtn.textContent = 'Auto-Detect & Generate Captions'; };
+            rec.start();
+          } catch (_) {
+            setDetectStatus('Could not start Speech Recognition.', 'error');
+          }
+          return;
+        }
+        if (mode === 'lrclib') return autoFetchLrclibFromTrackName();
+
+        pushHistory();
+        const dur = getTotalDurationMs();
+        const segs = vocalSegments.length ? vocalSegments : WordEngine.detectVocalSegments(waveformPeaks, dur);
+        const aligned = WordEngine.alignLyricsToSegments(el.rawLyricsInput.value, segs, dur);
+        const split = WordEngine.resplitLinesByMaxWords(aligned, parseInt(el.maxWordsInput.value, 10) || 5);
+        state.lines = split;
+        selectedLineId = split[0] ? split[0].id : null;
+        selectedWordId = split[0] && split[0].words[0] ? split[0].words[0].id : null;
+        saveState();
+        renderEditor();
+        seekTo(split[0] ? split[0].startMs : 0);
+        setDetectStatus(`Generated ${split.length} lines aligned to ${segs.length} vocal regions.`, 'success');
+        toast('Word-by-word captions generated', 'success');
+      }
+
+      /* --- Transparent Alpha WebM & PNG Exporters --- */
+      async function renderTransparentWebm() {
+        if (!state.lines.length) return toast('No captions to render', 'warning');
+        if (typeof MediaRecorder === 'undefined') return toast('MediaRecorder unavailable; use Snapshot PNG or .ASS.', 'warning');
+
+        const [w, h] = el.overlayResSelect.value.split('x').map(Number);
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = w;
+        offCanvas.height = h;
+        const ctx = offCanvas.getContext('2d', { alpha: true });
+
+        const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
+        if (!mimeType) return toast('WebM recording not supported in this browser', 'error');
+
+        pause();
+        renderCancelled = false;
+        const stream = offCanvas.captureStream(30);
+        const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4500000 });
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+
+        const totalMs = Math.max(2000, state.lines[state.lines.length - 1].endMs + 400);
+        el.renderProgressWrap.style.display = 'flex';
+        el.renderWebmBtn.disabled = true;
+
+        recorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          el.renderProgressWrap.style.display = 'none';
+          el.renderWebmBtn.disabled = false;
+          if (renderCancelled) return toast('Overlay render cancelled', 'info');
+          Exporters.downloadBlob(new Blob(chunks, { type: 'video/webm' }), `${Time.safeName(state.trackName)}_transparent_overlay.webm`);
+          toast('Downloaded transparent .WebM overlay!', 'success');
+        };
+
+        recorder.start();
+        const startPerf = performance.now();
+
+        const stepFrame = () => {
+          if (renderCancelled) {
+            if (recorder.state !== 'inactive') recorder.stop();
+            return;
+          }
+          const elapsed = performance.now() - startPerf;
+          const pct = Math.min(100, Math.round((elapsed / totalMs) * 100));
+          el.renderProgressPct.textContent = `${pct}%`;
+          el.renderProgressFill.style.width = `${pct}%`;
+
+          const activeLine = state.lines.find((l) => elapsed >= l.startMs && elapsed <= l.endMs);
+          Exporters.drawCaptionFrameToCanvas(ctx, w, h, activeLine, elapsed, state.style);
+
+          if (elapsed < totalMs) requestAnimationFrame(stepFrame);
+          else { ctx.clearRect(0, 0, w, h); if (recorder.state !== 'inactive') recorder.stop(); }
+        };
+        requestAnimationFrame(stepFrame);
+      }
+
+      function exportTransparentPngSnapshot() {
+        const activeLine = state.lines.find((l) => currentTimeMs >= l.startMs && currentTimeMs <= l.endMs) || state.lines[0];
+        if (!activeLine) return toast('No caption line available', 'warning');
+        const off = document.createElement('canvas');
+        off.width = 1920;
+        off.height = 1080;
+        const ctx = off.getContext('2d', { alpha: true });
+        Exporters.drawCaptionFrameToCanvas(ctx, 1920, 1080, activeLine, currentTimeMs, state.style);
+        off.toBlob((blob) => {
+          if (blob) {
+            Exporters.downloadBlob(blob, `${Time.safeName(state.trackName)}_caption_alpha.png`);
+            toast('Exported transparent 1920×1080 PNG', 'success');
+          }
+        }, 'image/png');
+      }
+
+      /* ----------------------------------------------------------------------
+         5. EVENT BINDINGS
+         ---------------------------------------------------------------------- */
+      function bindEvents() {
+        // 3-Step Guided Stepper Tabs
+        el.stepperNav.querySelectorAll('.step-tab').forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const step = tab.dataset.step;
+            el.stepperNav.querySelectorAll('.step-tab').forEach((t) => t.classList.toggle('active', t.dataset.step === step));
+            document.querySelectorAll('.step-pane').forEach((p) => p.classList.toggle('active', p.dataset.pane === step));
+          });
+        });
+
+        // Header Controls
+        el.themeBtn.addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); });
+        el.tourBtn.addEventListener('click', () => el.tourModal.classList.add('open'));
+        el.closeTourModalBtn.addEventListener('click', () => el.tourModal.classList.remove('open'));
+        el.gotItTourBtn.addEventListener('click', () => el.tourModal.classList.remove('open'));
+        el.tourModal.addEventListener('click', (e) => { if (e.target === el.tourModal) el.tourModal.classList.remove('open'); });
+
+        el.undoBtn.addEventListener('click', () => {
+          if (!undoStack.length) return;
+          redoStack.push(JSON.stringify(state.lines));
+          state.lines = JSON.parse(undoStack.pop());
+          el.undoBtn.disabled = undoStack.length === 0;
+          el.redoBtn.disabled = false;
+          saveState();
+          renderEditor();
+        });
+        el.redoBtn.addEventListener('click', () => {
+          if (!redoStack.length) return;
+          undoStack.push(JSON.stringify(state.lines));
+          state.lines = JSON.parse(redoStack.pop());
+          el.redoBtn.disabled = redoStack.length === 0;
+          el.undoBtn.disabled = false;
+          saveState();
+          renderEditor();
+        });
+
+        // Step 1: URL Resolver & Audio Upload
+        el.resolveYtUrlBtn.addEventListener('click', resolveYtMusicUrl);
+        el.ytUrlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') resolveYtMusicUrl(); });
+        el.uploadZone.addEventListener('click', () => el.audioFileInput.click());
+        el.uploadZone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') el.audioFileInput.click(); });
+        el.uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); el.uploadZone.classList.add('dragover'); });
+        el.uploadZone.addEventListener('dragleave', () => el.uploadZone.classList.remove('dragover'));
+        el.uploadZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          el.uploadZone.classList.remove('dragover');
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) loadAudioFile(f);
+        });
+        el.audioFileInput.addEventListener('change', () => {
+          const f = el.audioFileInput.files && el.audioFileInput.files[0];
+          if (f) loadAudioFile(f);
+          el.audioFileInput.value = '';
+        });
+        el.autoDetectBtn.addEventListener('click', runAutoDetect);
+        el.fetchLrclibQuickBtn.addEventListener('click', autoFetchLrclibFromTrackName);
+
+        // Step 2: Line Splitter, Timing, Tap-to-Sync & Pro Tools
+        el.splitLinesBtn.addEventListener('click', () => {
+          const maxW = Math.max(1, Math.min(16, parseInt(el.maxWordsInput.value, 10) || 5));
+          state.maxWords = maxW;
+          pushHistory();
+          state.lines = WordEngine.resplitLinesByMaxWords(state.lines, maxW);
+          saveState();
+          renderEditor();
+          toast(`Split captions into max ${maxW} words/line`, 'success');
+        });
+        el.applyOffsetBtn.addEventListener('click', () => {
+          const delta = parseInt(el.offsetMsInput.value, 10);
+          if (!Number.isFinite(delta) || delta === 0) return toast('Enter a millisecond shift (e.g. +150)', 'warning');
+          pushHistory();
+          state.lines.forEach((l) => {
+            l.words.forEach((w) => {
+              const dur = Math.max(70, w.endMs - w.startMs);
+              w.startMs = Math.max(0, w.startMs + delta);
+              w.endMs = w.startMs + dur;
+            });
+            WordEngine.syncLineBounds(l);
+          });
+          el.offsetMsInput.value = '';
+          saveState();
+          renderEditor();
+          toast(`Shifted all word timings by ${delta > 0 ? '+' : ''}${delta}ms`, 'info');
+        });
+        el.redistributeWordsBtn.addEventListener('click', () => {
+          pushHistory();
+          state.lines.forEach((l) => {
+            l.words = WordEngine.distributeWordsInRange(l.words.map((w) => w.word).join(' '), l.startMs, l.endMs);
+          });
+          saveState();
+          renderEditor();
+          toast('Smoothed word timings across lines', 'success');
+        });
+        el.tapSyncBtn.addEventListener('click', () => {
+          if (!state.lines.length) return toast('Generate or add lines first', 'warning');
+          tapSyncActive = !tapSyncActive;
+          if (tapSyncActive) { tapSyncIdx = 0; toast('Tap-to-Sync live: press Play, then Space on each line', 'info'); }
+          renderEditor();
+        });
+        el.tapStampNowBtn.addEventListener('click', () => { if (!isPlaying) play(); stampTapLine(); });
+        el.tapExitBtn.addEventListener('click', () => { tapSyncActive = false; renderEditor(); });
+
+        el.snapFpsBtn.addEventListener('click', () => {
+          const fps = parseFloat(el.fpsSnapSelect.value) || 0;
+          state.fps = fps;
+          if (!fps) return toast('Pick a frame rate first (e.g. 24 or 30 fps)', 'warning');
+          pushHistory();
+          state.lines.forEach((l) => {
+            l.words.forEach((w) => {
+              w.startMs = Time.snapFps(w.startMs, fps);
+              w.endMs = Math.max(w.startMs + 60, Time.snapFps(w.endMs, fps));
+            });
+            WordEngine.syncLineBounds(l);
+          });
+          saveState();
+          renderEditor();
+          toast(`Snapped all word cues to ${fps} fps grid`, 'success');
+        });
+
+        el.runReplaceBtn.addEventListener('click', () => {
+          const q = el.findTextInput.value;
+          if (!q) return;
+          try {
+            const rx = el.findRegexToggle.checked ? new RegExp(q, 'gi') : new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+            const rep = el.replaceTextInput.value;
+            pushHistory();
+            let n = 0;
+            state.lines.forEach((l) => {
+              l.words.forEach((w) => {
+                if (rx.test(w.word)) { n++; w.word = w.word.replace(rx, rep) || w.word; }
+              });
+            });
+            saveState();
+            renderEditor();
+            toast(`Replaced ${n} matches`, 'success');
+          } catch (_) {
+            toast('Invalid regular expression', 'error');
+          }
+        });
+        el.rawPreviewFmt.addEventListener('change', renderRawPreview);
+
+        // Step 3: Deep Customization & Custom Presets
+        el.presetGrid.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.style.preset = btn.dataset.preset;
+            applyStyleControls();
+            renderMonitor();
+            saveState();
+          });
+        });
+        el.savePresetBtn.addEventListener('click', () => {
+          const name = el.presetNameInput.value.trim();
+          if (!name) return toast('Enter a preset name first', 'warning');
+          customPresets.push({ name, style: { ...state.style } });
+          saveCustomPresets(customPresets);
+          el.presetNameInput.value = '';
+          renderSavedPresets();
+          toast(`Saved style preset "${name}"`, 'success');
+        });
+
+        const onStyleChange = () => {
+          state.style = {
+            ...state.style,
+            font: el.fontSelect.value,
+            caseMode: el.caseSelect.value,
+            size: parseInt(el.sizeRange.value, 10) || 24,
+            weight: parseInt(el.weightSelect.value, 10) || 700,
+            tracking: parseFloat(el.trackingRange.value) || 0,
+            marginPct: parseInt(el.marginRange.value, 10) || 8,
+            position: el.posSelect.value,
+            accentColor: el.accentColorInput.value,
+            baseColor: el.baseColorInput.value,
+            outlineColor: el.outlineColorInput.value,
+            boxBg: parseInt(el.boxBgRange.value, 10) || 0,
+            checkerboard: el.checkerboardToggle.checked
+          };
+          applyStyleControls();
+          renderMonitor();
+          renderRawPreview();
+          saveState();
+        };
+        [el.fontSelect, el.caseSelect, el.sizeRange, el.weightSelect, el.trackingRange, el.marginRange, el.posSelect, el.accentColorInput, el.baseColorInput, el.outlineColorInput, el.boxBgRange, el.checkerboardToggle].forEach((c) => {
+          c.addEventListener('input', onStyleChange);
+          c.addEventListener('change', onStyleChange);
+        });
+
+        // Monitor & Transport
+        el.reactiveGlowBtn.addEventListener('click', () => { state.reactiveGlow = !state.reactiveGlow; applyStyleControls(); renderMonitor(); saveState(); });
+        el.safeGuidesBtn.addEventListener('click', () => { state.showGuides = !state.showGuides; applyStyleControls(); saveState(); });
+        el.loopLineBtn.addEventListener('click', () => { loopLineActive = !loopLineActive; renderMonitor(); });
+        el.exportPngFrameBtn.addEventListener('click', exportTransparentPngSnapshot);
+        el.playPauseBtn.addEventListener('click', () => (isPlaying ? pause() : play()));
+        el.stopBtn.addEventListener('click', () => { pause(); seekTo(0); });
+        el.scrubber.addEventListener('input', () => seekTo(parseInt(el.scrubber.value, 10) || 0));
+        el.speedSelect.addEventListener('change', () => { if (audioUrl) el.audioEl.playbackRate = parseFloat(el.speedSelect.value) || 1; });
+
+        // Waveform Zoom & Drag Word Dividers
+        el.waveZoomRange.addEventListener('input', () => {
+          waveZoom = parseFloat(el.waveZoomRange.value) || 1;
+          el.waveZoomVal.textContent = `${waveZoom.toFixed(1)}x`;
+          drawWaveCanvas();
+        });
+
+        el.waveCanvas.addEventListener('pointerdown', (e) => {
+          const rect = el.waveCanvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const { start, span } = getWaveWindow();
+          const msToX = (ms) => ((ms - start) / span) * rect.width;
+
+          if (y >= 52) {
+            for (const line of state.lines) {
+              for (const w of line.words) {
+                const x1 = msToX(w.startMs);
+                const x2 = msToX(w.endMs);
+                if (Math.abs(x - x1) <= 6) {
+                  pushHistory(); selectedLineId = line.id; selectedWordId = w.id;
+                  waveDrag = { mode: 'start', line, word: w, startX: e.clientX, origStart: w.startMs, origEnd: w.endMs };
+                  el.waveCanvas.setPointerCapture(e.pointerId);
+                  return;
+                }
+                if (Math.abs(x - x2) <= 6) {
+                  pushHistory(); selectedLineId = line.id; selectedWordId = w.id;
+                  waveDrag = { mode: 'end', line, word: w, startX: e.clientX, origStart: w.startMs, origEnd: w.endMs };
+                  el.waveCanvas.setPointerCapture(e.pointerId);
+                  return;
+                }
+                if (x > x1 + 6 && x < x2 - 6) {
+                  selectedLineId = line.id; selectedWordId = w.id;
+                  seekTo(w.startMs); renderEditor(); return;
+                }
+              }
+            }
+          }
+          waveDrag = { mode: 'seek' };
+          seekTo(Math.round(start + (x / Math.max(1, rect.width)) * span));
+          el.waveCanvas.setPointerCapture(e.pointerId);
+        });
+
+        el.waveCanvas.addEventListener('pointermove', (e) => {
+          const rect = el.waveCanvas.getBoundingClientRect();
+          const { start, span } = getWaveWindow();
+          if (!waveDrag) {
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            let cur = 'crosshair';
+            if (y >= 52) {
+              const msToX = (ms) => ((ms - start) / span) * rect.width;
+              for (const line of state.lines) {
+                for (const w of line.words) {
+                  if (Math.abs(x - msToX(w.startMs)) <= 6 || Math.abs(x - msToX(w.endMs)) <= 6) { cur = 'col-resize'; break; }
+                  if (x > msToX(w.startMs) && x < msToX(w.endMs)) cur = 'pointer';
+                }
+                if (cur === 'col-resize') break;
+              }
+            }
+            el.waveCanvas.style.cursor = cur;
+            return;
+          }
+          if (waveDrag.mode === 'seek') {
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+            return seekTo(Math.round(start + ratio * span));
+          }
+          const delta = Math.round(((e.clientX - waveDrag.startX) / Math.max(1, rect.width)) * span);
+          if (waveDrag.mode === 'start') waveDrag.word.startMs = Math.max(0, Math.min(waveDrag.origEnd - 60, waveDrag.origStart + delta));
+          else if (waveDrag.mode === 'end') waveDrag.word.endMs = Math.max(waveDrag.origStart + 60, waveDrag.origEnd + delta);
+          WordEngine.syncLineBounds(waveDrag.line);
+          renderMonitor();
+        });
+
+        el.waveCanvas.addEventListener('pointerup', () => {
+          if (!waveDrag) return;
+          const edited = waveDrag.mode !== 'seek';
+          waveDrag = null;
+          if (edited) { saveState(); renderEditor(); }
+        });
+        window.addEventListener('resize', drawWaveCanvas);
+
+        // Editor Controls
+        el.autoFixTimingBtn.addEventListener('click', () => {
+          pushHistory();
+          state.lines = WordEngine.fixOverlaps(state.lines);
+          saveState();
+          renderEditor();
+          toast('Fixed all timing overlaps', 'success');
+        });
+        el.addLineBtn.addEventListener('click', () => {
+          pushHistory();
+          const last = state.lines[state.lines.length - 1];
+          const s = last ? last.endMs + 200 : 500;
+          const nl = WordEngine.makeLine(WordEngine.distributeWordsInRange('New lyric line here', s, s + 2400));
+          state.lines.push(nl);
+          selectedLineId = nl.id;
+          selectedWordId = nl.words[0].id;
+          saveState();
+          renderEditor();
+        });
+        el.copySrtBtn.addEventListener('click', async () => {
+          const text = Exporters.toSrt(state.lines, 'line', state.style.caseMode);
+          let ok = false;
+          if (navigator.clipboard && window.isSecureContext) {
+            try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+          }
+          if (!ok) {
+            const ta = document.createElement('textarea');
+            ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            try { ok = document.execCommand('copy'); } catch (_) {}
+            document.body.removeChild(ta);
+          }
+          toast(ok ? 'Copied SRT to clipboard' : 'Copy blocked', ok ? 'success' : 'error');
+        });
+
+        // Exports & Modals
+        const downloadSrt = (mode = 'line') => {
+          const out = Exporters.toSrt(state.lines, mode, state.style.caseMode);
+          const suffix = mode === 'word' ? '_word_kinetic' : '';
+          Exporters.downloadBlob(new Blob(['\uFEFF' + out], { type: 'application/x-subrip;charset=utf-8' }), `${Time.safeName(state.trackName)}${suffix}.srt`);
+          toast(`Exported ${mode === 'word' ? 'Kinetic ' : ''}.SRT`, 'success');
+        };
+        const downloadAss = () => {
+          Exporters.downloadBlob(new Blob(['\uFEFF' + Exporters.toAss(state.lines, state.style)], { type: 'text/plain;charset=utf-8' }), `${Time.safeName(state.trackName)}_karaoke.ass`);
+          toast('Exported Karaoke .ASS', 'success');
+        };
+        const downloadVtt = () => {
+          Exporters.downloadBlob(new Blob(['\uFEFF' + Exporters.toVtt(state.lines, state.style.caseMode)], { type: 'text/vtt;charset=utf-8' }), `${Time.safeName(state.trackName)}.vtt`);
+          toast('Exported WebVTT .VTT', 'success');
+        };
+
+        el.exportSrtBtn.addEventListener('click', () => downloadSrt('line'));
+        el.exportAssBtn.addEventListener('click', downloadAss);
+        el.openOverlayModalBtn.addEventListener('click', () => el.overlayModal.classList.add('open'));
+        el.closeOverlayModalBtn.addEventListener('click', () => el.overlayModal.classList.remove('open'));
+        el.overlayModal.addEventListener('click', (e) => { if (e.target === el.overlayModal) el.overlayModal.classList.remove('open'); });
+        el.renderWebmBtn.addEventListener('click', renderTransparentWebm);
+        el.cancelRenderBtn.addEventListener('click', () => { renderCancelled = true; });
+        el.modalExportPngBtn.addEventListener('click', exportTransparentPngSnapshot);
+        el.modalExportSrtBtn.addEventListener('click', () => downloadSrt(el.overlaySrtTypeSelect.value));
+        el.modalExportAssBtn.addEventListener('click', downloadAss);
+        el.modalExportVttBtn.addEventListener('click', downloadVtt);
+
+        el.resetDemoBtn.addEventListener('click', () => el.resetModal.classList.add('open'));
+        el.closeResetModalBtn.addEventListener('click', () => el.resetModal.classList.remove('open'));
+        el.cancelResetBtn.addEventListener('click', () => el.resetModal.classList.remove('open'));
+        el.resetModal.addEventListener('click', (e) => { if (e.target === el.resetModal) el.resetModal.classList.remove('open'); });
+        el.confirmResetBtn.addEventListener('click', () => {
+          pause();
+          tapSyncActive = false;
+          const keepTheme = state.theme;
+          state = createDemoState();
+          state.theme = keepTheme;
+          selectedLineId = state.lines[0].id;
+          selectedWordId = state.lines[0].words[0].id;
+          el.rawLyricsInput.value = '';
+          setDetectStatus('');
+          generateDemoWaveform();
+          saveState();
+          applyTheme();
+          applyStyleControls();
+          renderEditor();
+          seekTo(state.lines[0].startMs);
+          el.resetModal.classList.remove('open');
+          toast('Workspace reset to demo project', 'info');
+        });
+
+        // Global NLE Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+          const tag = document.activeElement && document.activeElement.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); el.undoBtn.click(); return; }
+          if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); el.redoBtn.click(); return; }
+          if (e.key === '?' || (e.shiftKey && e.key === '/')) { e.preventDefault(); el.tourModal.classList.add('open'); return; }
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (tapSyncActive) { if (!isPlaying) play(); stampTapLine(); }
+            else (isPlaying ? pause() : play());
+            return;
+          }
+          if (e.key.toLowerCase() === 'k') { e.preventDefault(); isPlaying ? pause() : play(); }
+          else if (e.key.toLowerCase() === 'j') { e.preventDefault(); seekTo(currentTimeMs - 1500); }
+          else if (e.key.toLowerCase() === 'l') { e.preventDefault(); el.loopLineBtn.click(); }
+          else if ((e.key.toLowerCase() === 'i' || e.key.toLowerCase() === 'o') && selectedWordId) {
+            const line = state.lines.find((l) => l.words.some((w) => w.id === selectedWordId));
+            const word = line && line.words.find((w) => w.id === selectedWordId);
+            if (!word) return;
+            e.preventDefault();
+            pushHistory();
+            if (e.key.toLowerCase() === 'i') word.startMs = Math.min(Math.round(currentTimeMs), word.endMs - 60);
+            else word.endMs = Math.max(Math.round(currentTimeMs), word.startMs + 60);
+            WordEngine.syncLineBounds(line);
+            saveState();
+            renderEditor();
+          }
+        });
+      }
+
+      /* --- Initialize Studio --- */
+      generateDemoWaveform();
+      applyTheme();
+      applyStyleControls();
+      renderSavedPresets();
+      renderEditor();
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
